@@ -203,7 +203,7 @@ export function NewsletterGenerationConfig({
                     {collection?.name || "AI Agents Research"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {collection?.tweetCount || 24} items &bull; Last updated 2h ago
+                    {collection?.sourceCount || 24} items &bull; Last updated 2h ago
                   </p>
                 </div>
               </div>

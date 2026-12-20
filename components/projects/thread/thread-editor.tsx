@@ -18,7 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type { ThreadPost } from "@/types/thread";
 import { createPost } from "@/types/thread";
 import { ThreadPostCard } from "./thread-post-card";
@@ -41,7 +41,7 @@ import { toast } from "sonner";
 interface ThreadEditorProps {
   project: Project;
   collection?: Collection;
-  tweets: Tweet[];
+  sources: Source[];
   posts: ThreadPost[];
   onPostsChange: React.Dispatch<React.SetStateAction<ThreadPost[]>>;
   onPreviewToggle: () => void;
@@ -50,7 +50,7 @@ interface ThreadEditorProps {
 export function ThreadEditor({
   project,
   collection,
-  tweets,
+  sources,
   posts,
   onPostsChange,
   onPreviewToggle,
@@ -134,10 +134,10 @@ export function ThreadEditor({
     setSelectedPostId(np.id);
   };
 
-  const handleInsertSource = (tweet: Tweet) => {
+  const handleInsertSource = (source: Source) => {
     const selected = posts.find((p) => p.id === selectedPostId);
     if (!selected) return;
-    const quote = `"${tweet.text}" — @${tweet.authorHandle}`;
+    const quote = `"${source.text}" — @${source.authorHandle}`;
     updatePost(selectedPostId, selected.content ? `${selected.content}\n\n${quote}` : quote);
     toast.success("Source inserted into selected post.");
   };
@@ -212,7 +212,7 @@ export function ThreadEditor({
         {!focusMode && (
           <ThreadSourcePanel
             collection={collection}
-            tweets={tweets}
+            sources={sources}
             onInsertSource={handleInsertSource}
           />
         )}
@@ -236,7 +236,7 @@ export function ThreadEditor({
                       index={index}
                       totalPosts={posts.length}
                       isSelected={selectedPostId === post.id}
-                      tweets={tweets}
+                      sources={sources}
                       onSelect={() => setSelectedPostId(post.id)}
                       onChange={(content) => updatePost(post.id, content)}
                       onDelete={() => deletePost(post.id)}

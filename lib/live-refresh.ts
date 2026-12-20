@@ -3,15 +3,15 @@
 import * as React from "react";
 
 /**
- * Interval for silently re-fetching tweet data.
+ * Interval for silently re-fetching source data.
  *
- * Tweets are created out-of-band by the browser extension via
+ * Sources are created out-of-band by the browser extension via
  * `POST /api/extension/save-content`, so a dashboard that is already open has
  * no local signal that anything changed. The server exposes no SSE/WebSocket
- * channel, so polling is the only mechanism available to keep every tweet
+ * channel, so polling is the only mechanism available to keep every source
  * surface live without a manual reload.
  *
- * 10s keeps a newly captured tweet visible almost immediately while keeping
+ * 10s keeps a newly captured source visible almost immediately while keeping
  * this to ~6 small GETs/min per open view.
  */
 export const LIVE_REFRESH_INTERVAL_MS = 10_000;

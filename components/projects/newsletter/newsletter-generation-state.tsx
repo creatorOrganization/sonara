@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type { NewsletterResource, NewsletterConfig } from "@/types/newsletter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import {
 export interface NewsletterGenerationStateProps {
   project: Project;
   collection?: Collection;
-  tweets: Tweet[];
+  sources: Source[];
   config: NewsletterConfig;
   onComplete: (newsletter: NewsletterResource) => void;
 }
@@ -64,7 +64,7 @@ function stepsForPhase(phase: NewsletterGenerationPhase): Step[] {
 export function NewsletterGenerationState({
   project,
   collection,
-  tweets,
+  sources,
   config,
   onComplete,
 }: NewsletterGenerationStateProps) {
@@ -74,12 +74,12 @@ export function NewsletterGenerationState({
   const { progress, newsletter, start, resume } = useNewsletterGeneration({
     projectId: project.publicId,
     collectionId: collection?.publicId ?? project.collectionId,
-    tweetIds: tweets.map((t) => t.publicId),
+    sourceIds: sources.map((t) => t.publicId),
     config,
   });
 
   // Kick off generation on mount. `start`'s identity is NOT stable (it closes
-  // over `config`/`tweetIds` recreated each render), so depend on nothing and
+  // over `config`/`sourceIds` recreated each render), so depend on nothing and
   // call through a ref. One-shot via `startedRef`, which the cleanup resets:
   // under React 18 StrictMode the dev-only mount → cleanup → remount sequence
   // then starts a SECOND, un-aborted poll. That second call is safe — the

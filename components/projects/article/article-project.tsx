@@ -88,7 +88,7 @@ export function ArticleProject({
   const queryClient = useQueryClient();
 
   const collection = collectionDetail?.collection;
-  const tweets = collectionDetail?.items || [];
+  const sources = collectionDetail?.items || [];
 
   // Keep the editor's article prop in sync with the query cache (autosave
   // writes the saved row back; a 409 conflict triggers a refetch).
@@ -245,7 +245,7 @@ export function ArticleProject({
         <ArticleGenerationState
           project={project}
           collection={collection}
-          tweets={tweets}
+          sources={sources}
           configValues={configValues}
           initial={resumeState}
           onComplete={handleGenerationComplete}
@@ -260,7 +260,7 @@ export function ArticleProject({
         <ArticleEditor
           project={project}
           collection={collection}
-          tweets={tweets}
+          sources={sources}
           article={currentArticle}
           draft={draft}
           onDraftChange={setDraft}
@@ -274,7 +274,7 @@ export function ArticleProject({
         <ArticlePreview
           project={project}
           collection={collection}
-          tweets={tweets}
+          sources={sources}
           draft={draft ?? currentArticle?.content ?? emptyDraft(project.name)}
           onBackToEditor={() => setStep("editor")}
         />

@@ -15,7 +15,7 @@ import Superscript from "@tiptap/extension-superscript";
 
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type { Article, ArticleDraft } from "@/types/articles";
 
 import { ArticleEditorToolbar } from "./article-editor-toolbar";
@@ -38,7 +38,7 @@ import { RefreshCw, FileText, Clock, Database, User } from "lucide-react";
 export interface ArticleEditorProps {
   project: Project;
   collection?: Collection;
-  tweets: Tweet[];
+  sources: Source[];
   /** Current article row — the canonical draft lives here (autosave + conflict reload). */
   article: Article;
   /** The live draft held by the parent (updated on every edit). Used to re-seed
@@ -54,7 +54,7 @@ export interface ArticleEditorProps {
 export function ArticleEditor({
   project,
   collection,
-  tweets,
+  sources,
   article,
   draft,
   onDraftChange,
@@ -216,7 +216,7 @@ export function ArticleEditor({
   }, [editor?.state.doc]);
 
   // Citations resolve against the live draft so exports match what's on screen.
-  const citations = React.useMemo(() => resolveCitations(canonicalDraft, tweets), [canonicalDraft, tweets]);
+  const citations = React.useMemo(() => resolveCitations(canonicalDraft, sources), [canonicalDraft, sources]);
 
   // Heading items parsed dynamically from the document for the Outline Sidebar
   const headings = React.useMemo(() => {
@@ -335,13 +335,13 @@ export function ArticleEditor({
       .run();
   };
 
-  // Insert Tweet reference tag from collection sidebar
-  const handleInsertSource = (tweet: Tweet) => {
+  // Insert Source reference tag from collection sidebar
+  const handleInsertSource = (source: Source) => {
     if (!editor) return;
     editor
       .chain()
       .focus()
-      .setSourceReference({ tweetIds: [tweet.id], count: 1 })
+      .setSourceReference({ sourceIds: [source.id], count: 1 })
       .run();
   };
 
@@ -419,7 +419,7 @@ export function ArticleEditor({
         leftPanel={
           <ArticleSources
             collection={collection}
-            tweets={tweets}
+            sources={sources}
             onInsertSource={handleInsertSource}
           />
         }

@@ -17,7 +17,7 @@ import type { Citation } from "./citations";
 export type ExportFormat = "docx" | "pdf" | "epub" | "markdown" | "html" | "text" | "json";
 
 export interface ExportContext {
-  /** Resolved tweet citations (rendered as a "Sources" appendix). */
+  /** Resolved source citations (rendered as a "Sources" appendix). */
   citations?: Citation[];
   author?: string;
   projectName?: string;

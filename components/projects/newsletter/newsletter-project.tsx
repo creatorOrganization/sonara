@@ -33,7 +33,7 @@ export function NewsletterProject({
   const { data: newsletterRow, isLoading: isNewsletterLoading } = useNewsletter(project.publicId);
 
   const collection = collectionDetail?.collection;
-  const tweets = collectionDetail?.items || [];
+  const sources = collectionDetail?.items || [];
 
   // Keep the editor's newsletter prop in sync with the query cache (autosave
   // writes the saved row back; a 409 conflict triggers a refetch).
@@ -104,7 +104,7 @@ export function NewsletterProject({
         <NewsletterGenerationState
           project={project}
           collection={collection}
-          tweets={tweets}
+          sources={sources}
           config={config}
           onComplete={handleGenerationComplete}
         />
@@ -114,7 +114,7 @@ export function NewsletterProject({
         <NewsletterEditor
           project={project}
           collection={collection}
-          tweets={tweets}
+          sources={sources}
           newsletter={currentNewsletter}
           draft={draft}
           onDraftChange={setDraft}

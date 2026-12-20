@@ -2,20 +2,20 @@
  * Pure utility functions for the Collection Detail Page.
  * No React imports — these are independently testable.
  */
-import type { TweetItem } from "@/lib/mock-dashboard-data";
+import type { SourceItem } from "@/lib/mock-dashboard-data";
 
-export type SortOrder = "recent" | "oldest" | "most-liked" | "most-retweeted";
+export type SortOrder = "recent" | "oldest" | "most-liked" | "most-reposted";
 
 // ─── Filtering ────────────────────────────────────────────────────────────────
 
-export function filterByCollection(tweets: TweetItem[], collectionId: string): TweetItem[] {
-  return tweets.filter((t) => t.collectionId === collectionId);
+export function filterByCollection(sources: SourceItem[], collectionId: string): SourceItem[] {
+  return sources.filter((t) => t.collectionId === collectionId);
 }
 
-export function applySearch(tweets: TweetItem[], query: string): TweetItem[] {
-  if (!query.trim()) return tweets;
+export function applySearch(sources: SourceItem[], query: string): SourceItem[] {
+  if (!query.trim()) return sources;
   const q = query.trim().toLowerCase();
-  return tweets.filter(
+  return sources.filter(
     (t) =>
       t.content.toLowerCase().includes(q) ||
       t.name.toLowerCase().includes(q) ||
@@ -23,17 +23,17 @@ export function applySearch(tweets: TweetItem[], query: string): TweetItem[] {
   );
 }
 
-export function applyTagFilter(tweets: TweetItem[], activeTags: string[]): TweetItem[] {
-  if (activeTags.length === 0) return tweets;
-  return tweets.filter((t) =>
+export function applyTagFilter(sources: SourceItem[], activeTags: string[]): SourceItem[] {
+  if (activeTags.length === 0) return sources;
+  return sources.filter((t) =>
     t.tags.some((tag) => activeTags.includes(tag))
   );
 }
 
 // ─── Sorting ─────────────────────────────────────────────────────────────────
 
-export function sortTweets(tweets: TweetItem[], order: SortOrder): TweetItem[] {
-  const sorted = [...tweets];
+export function sortSources(sources: SourceItem[], order: SortOrder): SourceItem[] {
+  const sorted = [...sources];
   switch (order) {
     case "recent":
       return sorted.sort((a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime());
@@ -41,8 +41,8 @@ export function sortTweets(tweets: TweetItem[], order: SortOrder): TweetItem[] {
       return sorted.sort((a, b) => new Date(a.capturedAt).getTime() - new Date(b.capturedAt).getTime());
     case "most-liked":
       return sorted.sort((a, b) => b.likesCount - a.likesCount);
-    case "most-retweeted":
-      return sorted.sort((a, b) => b.retweetsCount - a.retweetsCount);
+    case "most-reposted":
+      return sorted.sort((a, b) => b.repostsCount - a.repostsCount);
     default:
       return sorted;
   }
@@ -50,15 +50,15 @@ export function sortTweets(tweets: TweetItem[], order: SortOrder): TweetItem[] {
 
 // ─── Derivations ─────────────────────────────────────────────────────────────
 
-export function getUniqueTags(tweets: TweetItem[]): string[] {
+export function getUniqueTags(sources: SourceItem[]): string[] {
   const tagSet = new Set<string>();
-  tweets.forEach((t) => t.tags.forEach((tag) => tagSet.add(tag)));
+  sources.forEach((t) => t.tags.forEach((tag) => tagSet.add(tag)));
   return Array.from(tagSet);
 }
 
-export function getPopularTags(tweets: TweetItem[]): { tag: string; count: number }[] {
+export function getPopularTags(sources: SourceItem[]): { tag: string; count: number }[] {
   const counts = new Map<string, number>();
-  tweets.forEach((t) =>
+  sources.forEach((t) =>
     t.tags.forEach((tag) => counts.set(tag, (counts.get(tag) ?? 0) + 1))
   );
   return Array.from(counts.entries())
@@ -66,12 +66,34 @@ export function getPopularTags(tweets: TweetItem[]): { tag: string; count: numbe
     .sort((a, b) => b.count - a.count);
 }
 
+/**
+ * Capture counts per platform, leader first.
+ *
+ * Used as the client-side fallback for the dashboard's "captured by source"
+ * card when the stats endpoint has no `byPlatform` yet (or the account has no
+ * captures on the server but the local store already holds some). A source with
+ * no `platform` is counted under `twitter`, mirroring the server's
+ * `sourcePlatformSchema.default('twitter')`.
+ */
+export function countSourcesByPlatform(
+  sources: SourceItem[]
+): { platform: string; count: number }[] {
+  const counts = new Map<string, number>();
+  sources.forEach((source) => {
+    const platform = source.platform?.trim().toLowerCase() || "twitter";
+    counts.set(platform, (counts.get(platform) ?? 0) + 1);
+  });
+  return Array.from(counts.entries())
+    .map(([platform, count]) => ({ platform, count }))
+    .sort((a, b) => b.count - a.count || a.platform.localeCompare(b.platform));
+}
+
 export function getUniqueAuthors(
-  tweets: TweetItem[]
+  sources: SourceItem[]
 ): { name: string; handle: string; avatarUrl?: string }[] {
   const seen = new Set<string>();
   const authors: { name: string; handle: string; avatarUrl?: string }[] = [];
-  for (const t of tweets) {
+  for (const t of sources) {
     if (!seen.has(t.handle)) {
       seen.add(t.handle);
       authors.push({ name: t.name, handle: t.handle, avatarUrl: t.avatarUrl });
@@ -82,8 +104,8 @@ export function getUniqueAuthors(
 
 // ─── Chip Formatters ─────────────────────────────────────────────────────────
 
-export function formatTweetCount(n: number): string {
-  return n === 1 ? "1 Tweet" : `${n} Tweets`;
+export function formatSourceCount(n: number): string {
+  return n === 1 ? "1 Source" : `${n} Sources`;
 }
 
 export function formatTagCount(n: number): string {
@@ -112,8 +134,8 @@ export function formatCreatedDate(iso: string): string {
 // ─── Activity ────────────────────────────────────────────────────────────────
 
 /**
- * Turns a raw audit action (e.g. `collection.tweet_added`) into a short,
- * human-readable label for the Recent Activity feed. Tweet counts prefer the
+ * Turns a raw audit action (e.g. `collection.source_added`) into a short,
+ * human-readable label for the Recent Activity feed. Source counts prefer the
  * pre-computed `added`/`removed` metadata and fall back to the id list length.
  */
 export function describeCollectionActivity(
@@ -133,13 +155,13 @@ export function describeCollectionActivity(
       return "Collection details updated";
     case "collection.deleted":
       return "Collection deleted";
-    case "collection.tweet_added": {
-      const n = count("added") || count("tweetIds");
-      return n === 1 ? "1 tweet added" : `${n} tweets added`;
+    case "collection.source_added": {
+      const n = count("added") || count("sourceIds");
+      return n === 1 ? "1 source added" : `${n} sources added`;
     }
-    case "collection.tweet_removed": {
-      const n = count("removed") || count("tweetIds");
-      return n === 1 ? "1 tweet removed" : `${n} tweets removed`;
+    case "collection.source_removed": {
+      const n = count("removed") || count("sourceIds");
+      return n === 1 ? "1 source removed" : `${n} sources removed`;
     }
     default:
       return action

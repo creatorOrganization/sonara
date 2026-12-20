@@ -39,7 +39,7 @@ export function PodcastStudio({ project }: { project: Project }) {
   const { data: scriptRow, isLoading: isScriptLoading } = usePodcastStudioScript(project.publicId);
 
   const collection = collectionDetail?.collection;
-  const tweets = collectionDetail?.items || [];
+  const sources = collectionDetail?.items || [];
 
   // Keep the editor's script prop in sync with the query cache (autosave
   // writes the saved row back; a 409 conflict triggers a refetch).
@@ -91,7 +91,7 @@ export function PodcastStudio({ project }: { project: Project }) {
         <StudioConfigForm
           project={project}
           collection={collection}
-          tweets={tweets}
+          sources={sources}
           initialConfig={config ?? undefined}
           onGenerate={handleGenerate}
         />
@@ -101,7 +101,7 @@ export function PodcastStudio({ project }: { project: Project }) {
         <PodcastStudioGeneration
           project={project}
           collectionId={collection?.publicId ?? project.collectionId}
-          tweets={tweets}
+          sources={sources}
           config={config}
           title={title}
           onComplete={handleGenerationComplete}
@@ -112,7 +112,7 @@ export function PodcastStudio({ project }: { project: Project }) {
         <PodcastStudioEditor
           project={project}
           script={currentScript}
-          sources={tweets}
+          sources={sources}
           onScriptChange={setScript}
           focusMode={focusMode}
           onFocusModeChange={setFocusMode}
@@ -124,7 +124,7 @@ export function PodcastStudio({ project }: { project: Project }) {
         <PodcastStudioPreview
           project={project}
           script={script ?? currentScript?.content ?? emptyStudioScript(project)}
-          sources={tweets}
+          sources={sources}
           onBackToEditor={() => setStep("editor")}
         />
       )}

@@ -1,5 +1,5 @@
 import type { PaginationMeta } from "@/types/common";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 
 /** Collection lifecycle states, mirroring the server `CollectionStatus` enum. */
 export type CollectionStatus = "planning" | "ready" | "generating" | "published" | "archived";
@@ -17,7 +17,7 @@ export interface Collection {
   status: CollectionStatus;
   coverType: CollectionCoverType;
   coverValue: string;
-  tweetCount: number;
+  sourceCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -55,10 +55,10 @@ export interface CollectionUpdatePayload {
   coverValue?: string;
 }
 
-/** `GET /api/collections/:id` — the collection plus its tweets (cursor-paginated). */
+/** `GET /api/collections/:id` — the collection plus its sources (cursor-paginated). */
 export interface CollectionDetailResult {
   collection: Collection;
-  items: Tweet[];
+  items: Source[];
   pagination: {
     cursor: string | null;
     limit: number;

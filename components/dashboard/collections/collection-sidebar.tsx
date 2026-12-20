@@ -13,7 +13,7 @@ import {
   ArrowUpFromLine,
   type LucideIcon,
 } from "lucide-react";
-import type { TweetItem } from "@/lib/mock-dashboard-data";
+import type { SourceItem } from "@/lib/mock-dashboard-data";
 import {
   getUniqueAuthors,
   getPopularTags,
@@ -23,7 +23,7 @@ import {
 import { useCollectionActivity } from "@/hooks/use-collections";
 
 interface CollectionSidebarProps {
-  tweets: TweetItem[];
+  sources: SourceItem[];
   collectionId: string;
   activeTags?: string[];
   onTagClick?: (tag: string) => void;
@@ -33,8 +33,8 @@ const ACTIVITY_ICONS: Record<string, LucideIcon> = {
   "collection.created": FolderPlus,
   "collection.updated": Pencil,
   "collection.deleted": Trash2,
-  "collection.tweet_added": ArrowDownToLine,
-  "collection.tweet_removed": ArrowUpFromLine,
+  "collection.source_added": ArrowDownToLine,
+  "collection.source_removed": ArrowUpFromLine,
 };
 
 function initialsFor(name: string): string {
@@ -47,19 +47,19 @@ function initialsFor(name: string): string {
 }
 
 export function CollectionSidebar({
-  tweets,
+  sources,
   collectionId,
   activeTags = [],
   onTagClick,
 }: CollectionSidebarProps) {
-  const contributors = useMemo(() => getUniqueAuthors(tweets), [tweets]);
-  const popularTags = useMemo(() => getPopularTags(tweets).slice(0, 8), [tweets]);
+  const contributors = useMemo(() => getUniqueAuthors(sources), [sources]);
+  const popularTags = useMemo(() => getPopularTags(sources).slice(0, 8), [sources]);
   const { data: activity, isLoading: isActivityLoading } = useCollectionActivity(collectionId);
   const activityItems = activity?.items ?? [];
 
   return (
     <aside className="hidden lg:block sticky top-6 space-y-6 w-full" aria-label="Collection details">
-      {/* Contributors — derived from the collection's tweets */}
+      {/* Contributors — derived from the collection's sources */}
       <section className="space-y-2" aria-label="Contributors">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold text-foreground uppercase tracking-wider">
           <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
@@ -67,7 +67,7 @@ export function CollectionSidebar({
         </h3>
         {contributors.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            Contributors will appear once tweets are added.
+            Contributors will appear once sources are added.
           </p>
         ) : (
           <div className="space-y-2">
@@ -91,7 +91,7 @@ export function CollectionSidebar({
         )}
       </section>
 
-      {/* Popular tags — derived from the collection's tweets; click to filter */}
+      {/* Popular tags — derived from the collection's sources; click to filter */}
       <section className="space-y-2" aria-label="Popular tags">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold text-foreground uppercase tracking-wider">
           <Tag className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
@@ -99,7 +99,7 @@ export function CollectionSidebar({
         </h3>
         {popularTags.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            Tags will appear once tweets are added.
+            Tags will appear once sources are added.
           </p>
         ) : (
           <div className="flex flex-wrap gap-1.5">

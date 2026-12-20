@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { Project } from "@/types/projects";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type {
   PodcastStudioBlock,
   PodcastStudioBreak,
@@ -27,8 +27,8 @@ export interface PodcastStudioEditorProps {
   project: Project;
   /** Current v2 script row — the canonical script lives here. */
   script: PodcastStudioResource;
-  /** The collection's tweets, used to resolve source references for display. */
-  sources?: Tweet[];
+  /** The collection's sources, used to resolve source references for display. */
+  sources?: Source[];
   /** Called on every edit with the latest canonical script (drives preview). */
   onScriptChange?: (script: PodcastStudioScript) => void;
   focusMode: boolean;

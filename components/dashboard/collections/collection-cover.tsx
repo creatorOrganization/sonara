@@ -13,10 +13,10 @@ interface CollectionCoverProps {
 }
 
 export function CollectionCover({ collectionId, coverType, coverValue, className = "" }: CollectionCoverProps) {
-  const { tweets } = useWorkspaceStore();
+  const { sources } = useWorkspaceStore();
 
-  const collectionTweets = tweets.filter((t) => t.collectionId === collectionId);
-  const avatars = collectionTweets
+  const collectionSources = sources.filter((t) => t.collectionId === collectionId);
+  const avatars = collectionSources
     .map((t) => t.avatarUrl)
     .filter((url): url is string => !!url)
     .slice(0, 4);
@@ -67,17 +67,17 @@ export function CollectionCover({ collectionId, coverType, coverValue, className
             </Avatar>
           ))}
         </div>
-      ) : coverType === "media" && collectionTweets.some((t) => t.mediaUrls && t.mediaUrls.length > 0) ? (
+      ) : coverType === "media" && collectionSources.some((t) => t.mediaUrls && t.mediaUrls.length > 0) ? (
         <div className="absolute inset-0 z-0 pl-3.5">
           <img 
-            src={collectionTweets.find((t) => t.mediaUrls && t.mediaUrls.length > 0)?.mediaUrls?.[0]} 
+            src={collectionSources.find((t) => t.mediaUrls && t.mediaUrls.length > 0)?.mediaUrls?.[0]} 
             alt="Media blur"
             className="w-full h-full object-cover blur-md scale-110 opacity-30 select-none"
           />
           <div className="absolute inset-0 flex items-center justify-center bg-black/5 dark:bg-black/25">
             <div className="h-16 aspect-video rounded-md overflow-hidden border border-white/10 shadow-md">
               <img 
-                src={collectionTweets.find((t) => t.mediaUrls && t.mediaUrls.length > 0)?.mediaUrls?.[0]} 
+                src={collectionSources.find((t) => t.mediaUrls && t.mediaUrls.length > 0)?.mediaUrls?.[0]} 
                 alt="Media thumbnail"
                 className="w-full h-full object-cover"
               />

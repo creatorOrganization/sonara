@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type { ArticleDraft } from "@/types/articles";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -16,7 +16,7 @@ import { ArticleExportMenu } from "./article-export-menu";
 export interface ArticlePreviewProps {
   project: Project;
   collection?: Collection;
-  tweets: Tweet[];
+  sources: Source[];
   /** The canonical draft — the preview renders the sanitized projection of it. */
   draft: ArticleDraft;
   onBackToEditor: () => void;
@@ -59,12 +59,12 @@ function renderSourceBadges(html: string): string {
 
 export function ArticlePreview({
   project,
-  tweets,
+  sources,
   draft,
   onBackToEditor,
 }: ArticlePreviewProps) {
   const previewHtml = React.useMemo(() => renderSourceBadges(draftToHtml(draft)), [draft]);
-  const citations = React.useMemo(() => resolveCitations(draft, tweets), [draft, tweets]);
+  const citations = React.useMemo(() => resolveCitations(draft, sources), [draft, sources]);
 
   const wordCount = draftWordCount(draft);
   const readTime = Math.max(1, Math.ceil(wordCount / 200));
@@ -164,7 +164,7 @@ export function ArticlePreview({
 
             {citations.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                No tweet sources are referenced in this article yet. Insert sources from the collection to build the citation list.
+                No source sources are referenced in this article yet. Insert sources from the collection to build the citation list.
               </p>
             ) : (
               <div className="space-y-3">
@@ -186,7 +186,7 @@ export function ArticlePreview({
                         <ExternalLink className="h-2.5 w-2.5" />
                       </a>
                     ) : (
-                      <span className="text-[10px] font-bold text-muted-foreground/50 shrink-0">Saved Tweet</span>
+                      <span className="text-[10px] font-bold text-muted-foreground/50 shrink-0">Saved Source</span>
                     )}
                   </div>
                 ))}

@@ -10,7 +10,7 @@ declare module "@tiptap/core" {
       /**
        * Insert a source reference badge
        */
-      setSourceReference: (attributes: { tweetIds: string[]; count: number }) => ReturnType;
+      setSourceReference: (attributes: { sourceIds: string[]; count: number }) => ReturnType;
     };
   }
 }
@@ -37,15 +37,15 @@ export const SourceReferenceExtension = Node.create<SourceReferenceOptions>({
 
   addAttributes() {
     return {
-      tweetIds: {
+      sourceIds: {
         default: [],
         parseHTML: (element) => {
-          const attr = element.getAttribute("data-tweet-ids");
+          const attr = element.getAttribute("data-source-ids");
           return attr ? attr.split(",") : [];
         },
         renderHTML: (attributes) => {
           return {
-            "data-tweet-ids": attributes.tweetIds ? attributes.tweetIds.join(",") : "",
+            "data-source-ids": attributes.sourceIds ? attributes.sourceIds.join(",") : "",
           };
         },
       },

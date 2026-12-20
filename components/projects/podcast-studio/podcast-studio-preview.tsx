@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { Project } from "@/types/projects";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type {
   PodcastStudioBreak,
   PodcastStudioScript,
@@ -27,8 +27,8 @@ export interface PodcastStudioPreviewProps {
   project: Project;
   /** The canonical v2 script — the preview renders the sanitized projection. */
   script: PodcastStudioScript;
-  /** The collection's tweets, used to resolve source references for display. */
-  sources?: Tweet[];
+  /** The collection's sources, used to resolve source references for display. */
+  sources?: Source[];
   onBackToEditor: () => void;
 }
 

@@ -35,8 +35,8 @@ export function BulkCommandBar({ selectedIds, clearSelection }: BulkCommandBarPr
   const { 
     bulkAddToCollection, 
     bulkApplyTags, 
-    bulkDeleteTweets,
-    bulkArchiveTweets 
+    bulkDeleteSources,
+    bulkArchiveSources 
   } = useWorkspaceStore();
 
   const { data: collectionsData } = useCollections({ limit: 100 });
@@ -60,13 +60,13 @@ export function BulkCommandBar({ selectedIds, clearSelection }: BulkCommandBarPr
   };
 
   const handleBulkArchive = () => {
-    bulkArchiveTweets(selectedIds);
+    bulkArchiveSources(selectedIds);
     clearSelection();
   };
 
   const handleBulkDelete = () => {
-    if (window.confirm(`Are you sure you want to delete these ${selectedIds.length} tweets?`)) {
-      bulkDeleteTweets(selectedIds);
+    if (window.confirm(`Are you sure you want to delete these ${selectedIds.length} sources?`)) {
+      bulkDeleteSources(selectedIds);
       clearSelection();
     }
   };

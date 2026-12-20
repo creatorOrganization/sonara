@@ -60,7 +60,7 @@ export function ThreadStructurePanel({
     const hasCta =
       lastPost &&
       (lastPost.content.toLowerCase().includes("follow") ||
-        lastPost.content.toLowerCase().includes("retweet") ||
+        lastPost.content.toLowerCase().includes("repost") ||
         lastPost.content.toLowerCase().includes("share") ||
         lastPost.content.toLowerCase().includes("reply") ||
         lastPost.content.toLowerCase().includes("subscribe") ||

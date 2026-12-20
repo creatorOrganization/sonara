@@ -2,45 +2,46 @@
 
 import * as React from "react";
 import type { Collection } from "@/types/collections";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Database, Search, Plus, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { TweetInsightDialog } from "@/components/projects/article/tweet-insight-dialog";
+import { SourceInsightDialog } from "@/components/projects/article/source-insight-dialog";
+import { PlatformLogo } from "@/components/landing/source-icons";
 
 export interface ArticleSourcesProps {
   collection?: Collection;
-  tweets: Tweet[];
-  onInsertSource: (tweet: Tweet) => void;
+  sources: Source[];
+  onInsertSource: (source: Source) => void;
 }
 
 export function ArticleSources({
   collection,
-  tweets,
+  sources,
   onInsertSource,
 }: ArticleSourcesProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [inspectedTweet, setInspectedTweet] = React.useState<Tweet | null>(null);
+  const [inspectedSource, setInspectedSource] = React.useState<Source | null>(null);
 
-  const filteredTweets = React.useMemo(() => {
-    if (!searchQuery.trim()) return tweets;
+  const filteredSources = React.useMemo(() => {
+    if (!searchQuery.trim()) return sources;
     const q = searchQuery.toLowerCase();
-    return tweets.filter(
+    return sources.filter(
       (t) =>
         t.text.toLowerCase().includes(q) ||
-        t.authorName.toLowerCase().includes(q) ||
-        t.authorHandle.toLowerCase().includes(q)
+        (t.authorName ?? "").toLowerCase().includes(q) ||
+        (t.authorHandle ?? "").toLowerCase().includes(q)
     );
-  }, [tweets, searchQuery]);
+  }, [sources, searchQuery]);
 
   // Compute unique tag count
   const tagCount = React.useMemo(() => {
-    const allTags = tweets.flatMap((t) => t.tags.map((tag) => tag.name));
+    const allTags = sources.flatMap((t) => t.tags.map((tag) => tag.name));
     return new Set(allTags).size;
-  }, [tweets]);
+  }, [sources]);
 
   const formatDate = (iso: string) => {
     return new Date(iso).toLocaleDateString(undefined, {
@@ -61,7 +62,7 @@ export function ArticleSources({
             {collection?.name || "AI Agents Research"}
           </h3>
           <span className="text-[11px] text-muted-foreground block font-medium">
-            {tweets.length} Tweets &bull; {tagCount} Tags
+            {sources.length} Sources &bull; {tagCount} Tags
           </span>
         </div>
       </div>
@@ -74,30 +75,30 @@ export function ArticleSources({
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search tweets in collection..."
+            placeholder="Search sources in collection..."
             className="pl-9 pr-3 h-8.5 text-xs bg-background/40 border-border/15 focus-visible:ring-primary/45 rounded-lg"
           />
         </div>
       </div>
 
-      {/* Tweets scroll area */}
+      {/* Sources scroll area */}
       <div className="flex-1 overflow-y-auto p-4 pt-1 space-y-3">
-        {filteredTweets.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-8">No matching tweets found.</p>
+        {filteredSources.length === 0 ? (
+          <p className="text-xs text-muted-foreground text-center py-8">No matching sources found.</p>
         ) : (
-          filteredTweets.map((tweet) => {
-            const initials = tweet.authorName
+          filteredSources.map((source) => {
+            const initials = (source.authorName ?? "")
               .split(" ")
               .map((n) => n[0])
               .join("")
               .slice(0, 2)
               .toUpperCase();
             
-            const firstTag = tweet.tags?.[0]?.name;
+            const firstTag = source.tags?.[0]?.name;
 
             return (
               <Card
-                key={tweet.id}
+                key={source.id}
                 className="border-border/15 bg-card hover:border-border/45 transition-all duration-200 shadow-2xs group/card"
               >
                 <CardContent className="p-4 space-y-3">
@@ -105,16 +106,19 @@ export function ArticleSources({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <Avatar className="h-6 w-6 border border-border/20 shrink-0">
-                        {tweet.authorAvatarUrl && (
-                          <AvatarImage src={tweet.authorAvatarUrl} alt={tweet.authorName} className="object-cover" />
+                        {source.authorAvatarUrl && (
+                          <AvatarImage src={source.authorAvatarUrl} alt={source.authorName ?? ""} className="object-cover" />
                         )}
                         <AvatarFallback className="bg-secondary text-foreground text-[9px] font-bold">
                           {initials}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 leading-none">
-                        <p className="font-semibold text-xs text-foreground truncate">{tweet.authorName}</p>
-                        <p className="text-[10px] text-muted-foreground truncate mt-0.5">@{tweet.authorHandle}</p>
+                        <p className="font-semibold text-xs text-foreground truncate">{source.authorName}</p>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <PlatformLogo platform={source.platform} className="h-2.5 w-2.5 shrink-0" />
+                          <p className="text-[10px] text-muted-foreground truncate">@{source.authorHandle ?? ""}</p>
+                        </div>
                       </div>
                     </div>
 
@@ -125,24 +129,24 @@ export function ArticleSources({
                     )}
                   </div>
 
-                  {/* Tweet content text */}
+                  {/* Source content text */}
                   <p
-                    onClick={() => setInspectedTweet(tweet)}
+                    onClick={() => setInspectedSource(source)}
                     className="text-xs text-muted-foreground leading-relaxed line-clamp-3 hover:text-foreground transition-colors cursor-pointer pr-1"
                   >
-                    {tweet.text}
+                    {source.text}
                   </p>
 
                   {/* Card bottom: date + Insert action button */}
                   <div className="flex items-center justify-between pt-1 border-t border-border/5">
                     <span className="text-[10px] text-muted-foreground/60 flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
-                      {formatDate(tweet.createdAt || tweet.savedAt)}
+                      {formatDate(source.createdAt || source.savedAt)}
                     </span>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => onInsertSource(tweet)}
+                      onClick={() => onInsertSource(source)}
                       className="h-6 text-[10px] px-2 font-bold text-primary group-hover/card:bg-primary/5 rounded border border-transparent hover:border-primary/20 gap-0.5 cursor-pointer transition-all"
                     >
                       <Plus className="h-3 w-3 stroke-[2.5]" />
@@ -156,11 +160,11 @@ export function ArticleSources({
         )}
       </div>
 
-      {/* Tweet Details Dialog for inspecting */}
-      <TweetInsightDialog
-        tweet={inspectedTweet}
+      {/* Source Details Dialog for inspecting */}
+      <SourceInsightDialog
+        source={inspectedSource}
         collectionName={collection?.name}
-        onClose={() => setInspectedTweet(null)}
+        onClose={() => setInspectedSource(null)}
         onInsert={onInsertSource}
       />
     </aside>

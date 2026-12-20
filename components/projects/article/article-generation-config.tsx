@@ -155,7 +155,7 @@ export function ArticleGenerationConfig({
                     {collection?.name || "AI Agents Research"}
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">
-                    {collection?.tweetCount || 24} Sources
+                    {collection?.sourceCount || 24} Sources
                   </p>
                 </div>
               </div>
@@ -231,7 +231,7 @@ export function ArticleGenerationConfig({
                     {collection?.name || "AI Agents Research"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {collection?.tweetCount || 24} items &bull; Last updated 2h ago
+                    {collection?.sourceCount || 24} items &bull; Last updated 2h ago
                   </p>
                 </div>
               </div>

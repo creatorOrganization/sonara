@@ -17,7 +17,7 @@ export function ThreadProject({ project }: { project: Project }) {
 
   const { data: collectionDetail, isLoading } = useCollectionDetail(project.collectionId);
   const collection = collectionDetail?.collection;
-  const tweets = collectionDetail?.items ?? [];
+  const sources = collectionDetail?.items ?? [];
 
   if (isLoading) {
     return (
@@ -49,7 +49,7 @@ export function ThreadProject({ project }: { project: Project }) {
     <ThreadEditor
       project={project}
       collection={collection}
-      tweets={tweets}
+      sources={sources}
       posts={posts}
       onPostsChange={setPosts}
       onPreviewToggle={() => setStep("preview")}

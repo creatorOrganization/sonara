@@ -1,60 +1,63 @@
-import type { Tweet } from "@/types/tweets";
-import type { TweetItem } from "@/lib/mock-dashboard-data";
+import type { Source } from "@/types/sources";
+import type { SourceItem } from "@/lib/mock-dashboard-data";
 
 /**
- * Maps a backend `Tweet` onto the dashboard `TweetItem` shape. A tweet can live
+ * Maps a backend `Source` onto the dashboard `SourceItem` shape. A source can live
  * in several collections; the UI models a single primary collection, so the
  * first membership wins. Tags map to their names for pill rendering.
  */
-export function mapApiTweetToItem(
-  tweet: Tweet,
+export function mapApiSourceToItem(
+  source: Source,
   collectionNameFor: (id: string) => string | undefined = () => undefined,
-): TweetItem {
-  const primaryCollectionId = (tweet.collectionIds ?? [])[0] ?? null;
+): SourceItem {
+  const primaryCollectionId = (source.collectionIds ?? [])[0] ?? null;
   const primaryCollectionName = primaryCollectionId
     ? collectionNameFor(primaryCollectionId)
     : undefined;
 
   return {
-    id: tweet.id,
-    name: tweet.authorName,
-    handle: normalizeHandle(tweet.authorHandle),
-    avatarUrl: tweet.authorAvatarUrl ?? undefined,
-    content: tweet.text,
+    id: source.id,
+    name: source.authorName ?? source.authorHandle ?? "Unknown",
+    handle: normalizeHandle(source.authorHandle ?? ""),
+    avatarUrl: source.authorAvatarUrl ?? undefined,
+    platform: source.platform,
+    sourceUrl: source.sourceUrl,
+    content: source.text,
     collection: primaryCollectionName ?? "Unorganized",
     collectionId: primaryCollectionId,
-    timeAgo: formatRelativeTime(new Date(tweet.savedAt)),
-    capturedAt: tweet.savedAt,
-    tags: (tweet.tags ?? []).map((tag) => tag.name),
-    isFavorite: tweet.isFavorite,
-    isArchived: tweet.isArchived,
-    likesCount: tweet.metricsLikes,
-    retweetsCount: tweet.metricsRetweets,
-    mediaType: inferMediaType(tweet),
-    mediaUrls: tweet.mediaUrls,
+    timeAgo: formatRelativeTime(new Date(source.savedAt)),
+    capturedAt: source.savedAt,
+    tags: (source.tags ?? []).map((tag) => tag.name),
+    isFavorite: source.isFavorite,
+    isArchived: source.isArchived,
+    likesCount: source.metricsLikes,
+    repostsCount: source.metricsReposts,
+    mediaType: inferMediaType(source),
+    mediaUrls: source.mediaUrls,
   };
 }
 
 /**
- * Maps a dashboard `TweetItem` back onto the backend `Tweet` shape. Used by the
- * Tweet Library to open the same `TweetInsightDialog` the project page uses.
+ * Maps a dashboard `SourceItem` back onto the backend `Source` shape. Used by the
+ * Source Library to open the same `SourceInsightDialog` the project page uses.
  * Fields the item doesn't carry (source URL, replies, raw timestamps, etc.)
  * fall back to safe defaults; the dialog renders gracefully without them.
  */
-export function mapItemToTweet(item: TweetItem): Tweet {
+export function mapItemToSource(item: SourceItem): Source {
   return {
     id: item.id,
     publicId: item.id,
     userId: "",
-    tweetId: item.id,
+    platform: item.platform ?? "twitter",
+    externalId: item.id,
     text: item.content,
     authorHandle: item.handle,
     authorName: item.name,
     authorAvatarUrl: item.avatarUrl ?? null,
-    sourceUrl: "",
+    sourceUrl: item.sourceUrl ?? "",
     mediaUrls: item.mediaUrls ?? [],
     metricsLikes: item.likesCount,
-    metricsRetweets: item.retweetsCount,
+    metricsReposts: item.repostsCount,
     metricsReplies: 0,
     isThread:
       item.mediaType === "thread" ||
@@ -74,17 +77,17 @@ export function mapItemToTweet(item: TweetItem): Tweet {
 
 /**
  * The API stores handles with a leading `@` (the extension and validation
- * require it), but the dashboard `TweetItem` convention omits it — components
+ * require it), but the dashboard `SourceItem` convention omits it — components
  * render `@{handle}`. Strip any leading `@` at the boundary.
  */
 function normalizeHandle(handle: string): string {
   return (handle ?? "").replace(/^@+/, "");
 }
 
-function inferMediaType(tweet: Tweet): TweetItem["mediaType"] {
-  if (tweet.isThread) return "thread";
-  if (tweet.mediaUrls.some((url) => /\.(mp4|mov|webm)(\?|$)/i.test(url))) return "video";
-  if (tweet.mediaUrls.length > 0) return "image";
+function inferMediaType(source: Source): SourceItem["mediaType"] {
+  if (source.isThread) return "thread";
+  if (source.mediaUrls.some((url) => /\.(mp4|mov|webm)(\?|$)/i.test(url))) return "video";
+  if (source.mediaUrls.length > 0) return "image";
   return "text";
 }
 

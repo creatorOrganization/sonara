@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { platformLabel, PlatformLogo } from "@/components/landing/source-icons";
 import {
   Heart,
   MessageCircle,
@@ -19,11 +20,11 @@ import {
   Newspaper,
 } from "lucide-react";
 
-export interface TweetInsightDialogProps {
-  tweet: Tweet | null;
+export interface SourceInsightDialogProps {
+  source: Source | null;
   collectionName?: string | null;
   onClose: () => void;
-  onInsert: (tweet: Tweet) => void;
+  onInsert: (source: Source) => void;
 }
 
 /** Twitter-style compact number formatting (1.2K / 3.4M). */
@@ -45,21 +46,21 @@ function formatFullDate(iso: string): string {
 }
 
 /**
- * Polished tweet-insight modal for the article editor.
+ * Polished source-insight modal for the article editor.
  *
- * Presents a captured tweet exactly like a readable card: author identity,
- * full text, tags, a threaded indicator, and engagement metrics (retweets,
+ * Presents a captured source exactly like a readable card: author identity,
+ * full text, tags, a threaded indicator, and engagement metrics (reposts,
  * likes, replies). PiP ("Picture-in-Picture") mode is intentionally deferred —
  * an in-page floating variant can be layered on without changing this surface.
  */
-export function TweetInsightDialog({
-  tweet,
+export function SourceInsightDialog({
+  source,
   collectionName,
   onClose,
   onInsert,
-}: TweetInsightDialogProps) {
-  const open = Boolean(tweet);
-  const initials = (tweet?.authorName ?? "?")
+}: SourceInsightDialogProps) {
+  const open = Boolean(source);
+  const initials = (source?.authorName ?? "?")
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -68,40 +69,44 @@ export function TweetInsightDialog({
 
   return (
     <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
-      <DialogContent className="max-w-lg bg-card border-border/80 p-0 gap-0 overflow-hidden font-sans">
-        {tweet && (
+      <DialogContent className="flex max-w-lg flex-col gap-0 overflow-hidden border-border/80 bg-card p-0 font-sans">
+        {source && (
           <>
-            <DialogHeader className="p-6 pb-4">
+            <DialogHeader className="p-6 pr-12 pb-4">
               <DialogTitle className="flex items-center gap-3 text-left">
                 <Avatar className="h-11 w-11 border border-border/20 shrink-0">
-                  {tweet.authorAvatarUrl && (
-                    <AvatarImage src={tweet.authorAvatarUrl} alt={tweet.authorName} className="object-cover" />
+                  {source.authorAvatarUrl && (
+                    <AvatarImage src={source.authorAvatarUrl} alt={source.authorName ?? ""} className="object-cover" />
                   )}
                   <AvatarFallback className="bg-secondary text-foreground text-xs font-semibold">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 leading-tight">
-                  <h4 className="font-bold text-sm text-foreground truncate">{tweet.authorName}</h4>
-                  <span className="text-xs text-muted-foreground block">@{tweet.authorHandle}</span>
+                  <h4 className="font-bold text-sm text-foreground truncate">{source.authorName}</h4>
+                  <div className="flex items-center gap-1">
+                    <PlatformLogo platform={source.platform} className="h-3 w-3 shrink-0" />
+                    <span className="text-xs text-muted-foreground truncate">@{source.authorHandle ?? ""}</span>
+                  </div>
                 </div>
               </DialogTitle>
               <DialogDescription className="text-[11px] text-muted-foreground leading-relaxed">
-                Captured from {collectionName ?? "your source collection"} on{" "}
-                {formatFullDate(tweet.createdAt || tweet.savedAt)}.
+                Captured from {platformLabel(source.platform)} into{" "}
+                {collectionName ?? "your source collection"} on{" "}
+                {formatFullDate(source.createdAt || source.savedAt)}.
               </DialogDescription>
             </DialogHeader>
 
-            {/* Tweet body */}
-            <div className="px-6">
-              <p className="text-[13.5px] text-foreground leading-relaxed whitespace-pre-wrap select-text">
-                {tweet.text}
+            {/* Source body */}
+            <div className="pl-6 pr-8">
+              <p className="text-[13.5px] text-foreground leading-relaxed whitespace-pre-wrap break-words select-text">
+                {source.text}
               </p>
             </div>
 
             {/* Threaded indicator */}
-            {tweet.isThread && (
-              <div className="px-6 pt-4 flex items-start gap-2 text-[11px] text-muted-foreground">
+            {source.isThread && (
+              <div className="pl-6 pr-8 pt-4 flex items-start gap-2 text-[11px] text-muted-foreground">
                 <Newspaper className="h-3.5 w-3.5 mt-0.5 text-primary/70 shrink-0" />
                 <p className="leading-relaxed">
                   Part of a larger thread — review the surrounding posts before citing it as a standalone source.
@@ -110,10 +115,10 @@ export function TweetInsightDialog({
             )}
 
             {/* Tags */}
-            {tweet.tags && tweet.tags.length > 0 && (
-              <div className="px-6 pt-4 flex flex-wrap gap-1.5 items-center">
+            {source.tags && source.tags.length > 0 && (
+              <div className="pl-6 pr-8 pt-4 flex flex-wrap gap-1.5 items-center">
                 <Tag className="h-3 w-3 text-muted-foreground/50 mr-0.5" />
-                {tweet.tags.map((tag) => (
+                {source.tags.map((tag) => (
                   <Badge key={tag.id} variant="secondary" className="text-[10px] font-semibold">
                     #{tag.name.toLowerCase().replace(/\s+/g, "_")}
                   </Badge>
@@ -122,20 +127,20 @@ export function TweetInsightDialog({
             )}
 
             {/* Engagement metrics */}
-            <div className="mx-6 mt-5 flex items-center gap-5 px-4 py-3 border-y border-border/10 text-xs font-semibold text-muted-foreground select-none">
+            <div className="ml-6 mr-8 mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 border-y border-border/10 text-xs font-semibold text-muted-foreground select-none">
               <span className="flex items-center gap-1.5 text-destructive/80">
                 <Heart className="h-3.5 w-3.5" />
-                {formatCount(tweet.metricsLikes)}
+                {formatCount(source.metricsLikes)}
                 <span className="text-muted-foreground font-medium hidden sm:inline">Likes</span>
               </span>
               <span className="flex items-center gap-1.5 text-success/80">
                 <Repeat2 className="h-3.5 w-3.5" />
-                {formatCount(tweet.metricsRetweets)}
-                <span className="text-muted-foreground font-medium hidden sm:inline">Retweets</span>
+                {formatCount(source.metricsReposts)}
+                <span className="text-muted-foreground font-medium hidden sm:inline">Reposts</span>
               </span>
               <span className="flex items-center gap-1.5 text-primary/80">
                 <MessageCircle className="h-3.5 w-3.5" />
-                {formatCount(tweet.metricsReplies)}
+                {formatCount(source.metricsReplies)}
                 <span className="text-muted-foreground font-medium hidden sm:inline">Replies</span>
               </span>
               <span className="ml-auto hidden sm:flex items-center gap-1.5 text-muted-foreground/70">
@@ -145,12 +150,12 @@ export function TweetInsightDialog({
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-between p-6 pt-4">
-              <div className="flex items-center gap-2">
-                {tweet.sourceUrl && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pl-6 pr-8 pt-4 pb-6">
+              <div className="flex flex-wrap items-center gap-2">
+                {source.sourceUrl && (
                   <Button asChild variant="outline" size="sm" className="h-9 font-semibold text-xs border-border/60">
-                    <a href={tweet.sourceUrl} target="_blank" rel="noopener noreferrer" className="gap-1">
-                      View on X
+                    <a href={source.sourceUrl} target="_blank" rel="noopener noreferrer" className="gap-1">
+                      View on {platformLabel(source.platform)}
                       <ArrowUpRight className="h-3 w-3" />
                     </a>
                   </Button>
@@ -160,19 +165,19 @@ export function TweetInsightDialog({
                   variant="ghost"
                   onClick={() => {
                     if (navigator.clipboard) {
-                      void navigator.clipboard.writeText(tweet.sourceUrl || tweet.text);
+                      void navigator.clipboard.writeText(source.sourceUrl || source.text);
                     }
                     onClose();
                   }}
                   className="h-9 font-semibold text-xs text-muted-foreground hover:bg-secondary/40 rounded-lg gap-1 cursor-pointer"
-                  title="Copy tweet link"
+                  title="Copy source link"
                 >
                   <Link2 className="h-3 w-3" />
                   Copy
                 </Button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="ghost"
@@ -185,7 +190,7 @@ export function TweetInsightDialog({
                 <Button
                   size="sm"
                   onClick={() => {
-                    onInsert(tweet);
+                    onInsert(source);
                     onClose();
                   }}
                   className="h-9 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg gap-1.5 cursor-pointer shadow-sm shadow-primary/10"

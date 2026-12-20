@@ -118,7 +118,7 @@ function CollectionsPageContent() {
   return (
     <PageContainer
       title="Collections"
-      description="Curated workspaces for your next podcast episodes. Organize themes, compile raw tweets, and generate cohesive audio narratives."
+      description="Curated workspaces for your next podcast episodes. Organize themes, compile raw sources, and generate cohesive audio narratives."
       action={
         <div className="flex items-center gap-2">
           <Button asChild variant="outline" className="h-9 text-xs rounded-lg border-border cursor-pointer">
@@ -262,7 +262,7 @@ function CollectionsPageContent() {
                   { id: "pattern", label: "Abstract Pattern", desc: "Blueprint sketch lines" },
                   { id: "avatars", label: "Creator Avatars", desc: "Twitter profiles stack" },
                   { id: "artwork", label: "Topic Artwork", desc: "Editorial library graphics" },
-                  { id: "media", label: "Media Thumbnail", desc: "Images extracted from tweets" }
+                  { id: "media", label: "Media Thumbnail", desc: "Images extracted from sources" }
                 ].map((style) => (
                   <button
                     key={style.id}

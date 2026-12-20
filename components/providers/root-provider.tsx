@@ -6,7 +6,7 @@ import { QueryProvider } from "./query-provider";
 import { ToastProvider } from "./toast-provider";
 import { StoreHydrator } from "./store-hydrator";
 import { WakeBackend } from "./wake-backend";
-import { LiveTweetSync } from "./live-tweet-sync";
+import { LiveSourceSync } from "./live-source-sync";
 
 export function RootProvider({ children }: { children: React.ReactNode }) {
   return (
@@ -14,7 +14,7 @@ export function RootProvider({ children }: { children: React.ReactNode }) {
       <QueryProvider>
         <StoreHydrator />
         <WakeBackend />
-        <LiveTweetSync />
+        <LiveSourceSync />
         {children}
         <ToastProvider />
       </QueryProvider>

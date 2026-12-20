@@ -15,7 +15,7 @@ import Superscript from "@tiptap/extension-superscript";
 
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type { NewsletterDraft, NewsletterResource } from "@/types/newsletter";
 
 import { ArticleEditorToolbar } from "@/components/projects/article/article-editor-toolbar";
@@ -34,7 +34,7 @@ import { Mail, Layers, Database, FileText, AtSign } from "lucide-react";
 export interface NewsletterEditorProps {
   project: Project;
   collection?: Collection;
-  tweets: Tweet[];
+  sources: Source[];
   /** Current newsletter row — the canonical draft lives here (autosave + conflict reload). */
   newsletter: NewsletterResource;
   /** The live draft held by the parent (updated on every edit). Used to re-seed
@@ -50,7 +50,7 @@ export interface NewsletterEditorProps {
 export function NewsletterEditor({
   project,
   collection,
-  tweets,
+  sources,
   newsletter,
   draft,
   onDraftChange,
@@ -195,13 +195,13 @@ export function NewsletterEditor({
     return count;
   }, [canonicalDraft]);
 
-  // Insert Tweet reference tag from collection sidebar.
-  const handleInsertSource = (tweet: Tweet) => {
+  // Insert Source reference tag from collection sidebar.
+  const handleInsertSource = (source: Source) => {
     if (!editor) return;
     editor
       .chain()
       .focus()
-      .setSourceReference({ tweetIds: [tweet.id], count: 1 })
+      .setSourceReference({ sourceIds: [source.id], count: 1 })
       .run();
   };
 
@@ -235,7 +235,7 @@ export function NewsletterEditor({
       leftPanel={
         <ArticleSources
           collection={collection}
-          tweets={tweets}
+          sources={sources}
           onInsertSource={handleInsertSource}
         />
       }

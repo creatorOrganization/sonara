@@ -9,7 +9,7 @@ export default function AnalyticsPage() {
   return (
     <PageContainer
       title="Analytics Dashboard"
-      description="Deep dive insights into tweet captures, listener counts, and audio syntheses metrics."
+      description="Deep dive insights into source captures, listener counts, and audio syntheses metrics."
       action={
         <Button asChild variant="outline">
           <Link href="/dashboard" className="gap-2">

@@ -7,11 +7,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { TweetItem } from "@/lib/mock-dashboard-data";
+import { SourceItem } from "@/lib/mock-dashboard-data";
 import { useWorkspaceStore } from "@/components/providers/workspace-store";
 import { useCollections } from "@/hooks/use-collections";
 import { TagPickerContent } from "./tag-picker";
-import { TweetDetailDialog } from "./tweet-detail-dialog";
+import { SourceDetailDialog } from "./source-detail-dialog";
+import { PlatformLogo } from "@/components/landing/source-icons";
 import { 
   Star, 
   FolderPlus, 
@@ -42,34 +43,34 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-export interface TweetListItemProps {
-  tweet: TweetItem;
+export interface SourceListItemProps {
+  source: SourceItem;
   isSelected: boolean;
   onSelectToggle: () => void;
 }
 
-export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListItemProps) {
+export function SourceListItem({ source, isSelected, onSelectToggle }: SourceListItemProps) {
   const { 
     toggleFavorite, 
     toggleArchive, 
-    deleteTweet, 
-    moveTweetToCollection,
-    addTweetTags
+    deleteSource, 
+    moveSourceToCollection,
+    addSourceTags
   } = useWorkspaceStore();
 
   const { data: collectionsData } = useCollections({ limit: 100 });
   const collectionList = collectionsData?.items ?? [];
-  const collection = collectionList.find((c) => (c.publicId ?? c.id) === tweet.collectionId);
+  const collection = collectionList.find((c) => (c.publicId ?? c.id) === source.collectionId);
 
   const [isTagPopoverOpen, setIsTagPopoverOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const handleDelete = () => {
-    toast(`Delete this tweet?`, {
-      description: "The tweet will be removed from your library.",
+    toast(`Delete this source?`, {
+      description: "The source will be removed from your library.",
       action: {
         label: "Delete",
-        onClick: () => deleteTweet(tweet.id),
+        onClick: () => deleteSource(source.id),
       },
       cancel: {
         label: "Cancel",
@@ -78,7 +79,7 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
     });
   };
 
-  const initials = tweet.name
+  const initials = source.name
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -111,7 +112,7 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
       {/* Checkbox and Star Favorites */}
       <div className="flex items-center gap-3 shrink-0">
         <Checkbox 
-          id={`list-check-${tweet.id}`}
+          id={`list-check-${source.id}`}
           checked={isSelected} 
           onCheckedChange={onSelectToggle}
           className={`h-4.5 w-4.5 rounded-md cursor-pointer transition-opacity border-border/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary ${
@@ -119,9 +120,9 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
           }`}
         />
         <button
-          onClick={() => toggleFavorite(tweet.id)}
+          onClick={() => toggleFavorite(source.id)}
           className={`p-1 rounded-lg hover:bg-secondary transition-all cursor-pointer ${
-            tweet.isFavorite ? "text-warning opacity-100" : "text-muted-foreground/35 hover:text-foreground opacity-0 group-hover:opacity-100"
+            source.isFavorite ? "text-warning opacity-100" : "text-muted-foreground/35 hover:text-foreground opacity-0 group-hover:opacity-100"
           }`}
         >
           <Star className="h-4 w-4 fill-current" />
@@ -131,8 +132,8 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
       {/* Avatar and Creator Details */}
       <div className="flex items-center gap-3 shrink-0 w-[150px] min-w-0">
         <Avatar className="h-8 w-8 border border-border/15">
-          {tweet.avatarUrl && (
-            <AvatarImage src={tweet.avatarUrl} alt={tweet.name} className="object-cover" />
+          {source.avatarUrl && (
+            <AvatarImage src={source.avatarUrl} alt={source.name} className="object-cover" />
           )}
           <AvatarFallback className="bg-secondary text-secondary-foreground font-semibold text-[10px]">
             {initials}
@@ -140,24 +141,24 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
         </Avatar>
         <div className="min-w-0 leading-tight">
           <div className="font-semibold text-xs text-foreground truncate">
-            {tweet.name}
+            {source.name}
           </div>
           <div className="text-[10px] text-muted-foreground truncate">
-            @{tweet.handle}
+            @{source.handle}
           </div>
         </div>
       </div>
 
-      {/* Tweet Body Content Text (static truncation, no hover shifts) */}
+      {/* Source Body Content Text (static truncation, no hover shifts) */}
       <div className="flex-1 min-w-0">
         <p className="text-[13px] text-foreground/80 font-normal leading-relaxed truncate pr-4">
-          {tweet.content}
+          {source.content}
         </p>
       </div>
 
       {/* Horizontal Tag Pills */}
       <div className="hidden md:flex items-center gap-1 shrink-0 w-[180px] flex-wrap justify-end">
-        {tweet.tags && tweet.tags.slice(0, 2).map((tag) => (
+        {source.tags && source.tags.slice(0, 2).map((tag) => (
           <Badge 
             key={tag} 
             variant="outline" 
@@ -166,25 +167,25 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
             #{tag.toLowerCase()}
           </Badge>
         ))}
-        {tweet.tags && tweet.tags.length > 2 && (
+        {source.tags && source.tags.length > 2 && (
           <Badge variant="outline" className="text-[9px] font-bold text-muted-foreground/60 border-0 bg-secondary/20 px-1.5 py-0.2 rounded-full shrink-0">
-            +{tweet.tags.length - 2}
+            +{source.tags.length - 2}
           </Badge>
         )}
       </div>
 
       {/* Collection State Badge */}
       <div className="hidden lg:flex items-center shrink-0 w-[140px] justify-end">
-        {tweet.collectionId ? (
+        {source.collectionId ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Link href={`/dashboard/collections/${tweet.collectionId}`}>
+              <Link href={`/dashboard/collections/${source.collectionId}`}>
                 <Badge
                   variant="outline"
                   className="text-[10px] bg-primary/10 text-primary border-primary/25 px-2 py-0.5 font-semibold flex items-center gap-1 rounded-full truncate max-w-[130px] hover:bg-primary/15 hover:border-primary/40 transition-colors cursor-pointer"
                 >
                   <FolderOpen className="h-3 w-3 shrink-0 opacity-90" />
-                  <span className="truncate">{collection?.name ?? tweet.collection}</span>
+                  <span className="truncate">{collection?.name ?? source.collection}</span>
                 </Badge>
               </Link>
             </TooltipTrigger>
@@ -196,13 +197,13 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
               <div className="space-y-1.5">
                 <div className="flex items-center gap-1.5 font-bold text-sm">
                   <FolderOpen className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span className="truncate">{collection?.name ?? tweet.collection}</span>
+                  <span className="truncate">{collection?.name ?? source.collection}</span>
                 </div>
                 {collection?.description ? (
                   <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{collection.description}</p>
                 ) : null}
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/80">
-                  <span>{collection?.tweetCount ?? 0} {collection?.tweetCount === 1 ? "tweet" : "tweets"}</span>
+                  <span>{collection?.sourceCount ?? 0} {collection?.sourceCount === 1 ? "source" : "sources"}</span>
                   {collection?.status ? (
                     <>
                       <span>·</span>
@@ -211,7 +212,7 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
                   ) : null}
                 </div>
                 <Link
-                  href={`/dashboard/collections/${tweet.collectionId}`}
+                  href={`/dashboard/collections/${source.collectionId}`}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline pt-1"
                 >
                   See more
@@ -230,12 +231,13 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
         )}
       </div>
 
-      {/* Elapsed Capture Time */}
-      <div className="text-[10px] text-muted-foreground/60 shrink-0 w-[60px] text-right font-medium">
-        {tweet.timeAgo}
+      {/* Elapsed Capture Time + platform mark */}
+      <div className="flex items-center justify-end gap-1.5 text-[10px] text-muted-foreground/60 shrink-0 w-[76px] text-right font-medium">
+        <PlatformLogo platform={source.platform} className="h-3 w-3 opacity-70" />
+        <span>{source.timeAgo}</span>
       </div>
 
-      {/* Hover action items (aligned to match tweet card sizing) */}
+      {/* Hover action items (aligned to match source card sizing) */}
       <div className="flex items-center gap-0.5 shrink-0 w-[110px] justify-end opacity-0 group-hover:opacity-100 transition-opacity duration-150">
         
         {/* Add to Collection */}
@@ -254,18 +256,18 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
               {collectionList.map((col) => (
                 <DropdownMenuItem 
                   key={col.id} 
-                  onClick={() => moveTweetToCollection(tweet.id, col.publicId ?? col.id, col.name)}
+                  onClick={() => moveSourceToCollection(source.id, col.publicId ?? col.id, col.name)}
                   className="text-xs justify-between gap-2"
                 >
                   <span className="truncate">{col.name}</span>
-                  {tweet.collectionId === (col.publicId ?? col.id) && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
+                  {source.collectionId === (col.publicId ?? col.id) && <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />}
                 </DropdownMenuItem>
               ))}
-              {tweet.collectionId && (
+              {source.collectionId && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem 
-                    onClick={() => moveTweetToCollection(tweet.id, null)}
+                    onClick={() => moveSourceToCollection(source.id, null)}
                     className="text-xs text-destructive hover:bg-destructive/10"
                   >
                     Remove from Collection
@@ -284,9 +286,9 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
           </PopoverTrigger>
           <PopoverContent side="top" className="w-64 p-3">
             <TagPickerContent
-              appliedTags={tweet.tags}
+              appliedTags={source.tags}
               onApply={(names) => {
-                addTweetTags(tweet.id, names);
+                addSourceTags(source.id, names);
                 setIsTagPopoverOpen(false);
               }}
               onCancel={() => setIsTagPopoverOpen(false)}
@@ -298,9 +300,9 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
         <Button 
           size="icon" 
           variant="ghost" 
-          onClick={() => toggleArchive(tweet.id)}
-          className={`h-7 w-7 rounded-full cursor-pointer hover:bg-neutral-800/10 text-neutral-455 hover:text-foreground ${tweet.isArchived ? "text-primary bg-primary/5" : ""}`}
-          title={tweet.isArchived ? "Unarchive" : "Archive"}
+          onClick={() => toggleArchive(source.id)}
+          className={`h-7 w-7 rounded-full cursor-pointer hover:bg-neutral-800/10 text-neutral-455 hover:text-foreground ${source.isArchived ? "text-primary bg-primary/5" : ""}`}
+          title={source.isArchived ? "Unarchive" : "Archive"}
         >
           <Archive className="h-3.5 w-3.5" />
         </Button>
@@ -330,8 +332,8 @@ export function TweetListItem({ tweet, isSelected, onSelectToggle }: TweetListIt
 
     </div>
 
-    <TweetDetailDialog
-      tweet={tweet}
+    <SourceDetailDialog
+      source={source}
       open={isDetailOpen}
       onOpenChange={setIsDetailOpen}
     />

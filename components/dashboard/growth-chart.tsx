@@ -16,59 +16,59 @@ import { cn } from "@/lib/utils";
 // Chart point shape (shared by all timeframes)
 export interface ChartPoint {
   date: string;
-  tweets: number;
+  sources: number;
   /** Optional — when absent the chart falls back to the mock AI series for that index. */
   aiGenerations?: number;
 }
 const mock7DData: ChartPoint[] = [
-  { date: "OCT 25", tweets: 120, aiGenerations: 200 },
-  { date: "OCT 26", tweets: 150, aiGenerations: 220 },
-  { date: "OCT 27", tweets: 190, aiGenerations: 260 },
-  { date: "OCT 28", tweets: 220, aiGenerations: 300 },
-  { date: "OCT 29", tweets: 310, aiGenerations: 350 },
-  { date: "OCT 30", tweets: 420, aiGenerations: 400 },
-  { date: "OCT 31", tweets: 490, aiGenerations: 430 },
+  { date: "OCT 25", sources: 120, aiGenerations: 200 },
+  { date: "OCT 26", sources: 150, aiGenerations: 220 },
+  { date: "OCT 27", sources: 190, aiGenerations: 260 },
+  { date: "OCT 28", sources: 220, aiGenerations: 300 },
+  { date: "OCT 29", sources: 310, aiGenerations: 350 },
+  { date: "OCT 30", sources: 420, aiGenerations: 400 },
+  { date: "OCT 31", sources: 490, aiGenerations: 430 },
 ];
 
 const mock30DData: ChartPoint[] = [
-  { date: "OCT 01", tweets: 50, aiGenerations: 160 },
-  { date: "OCT 04", tweets: 100, aiGenerations: 200 },
-  { date: "OCT 08", tweets: 190, aiGenerations: 320 },
-  { date: "OCT 12", tweets: 270, aiGenerations: 410 },
-  { date: "OCT 15", tweets: 350, aiGenerations: 460 },
-  { date: "OCT 19", tweets: 420, aiGenerations: 510 },
-  { date: "OCT 22", tweets: 680, aiGenerations: 580 },
-  { date: "OCT 26", tweets: 850, aiGenerations: 710 },
-  { date: "OCT 30", tweets: 1000, aiGenerations: 800 },
+  { date: "OCT 01", sources: 50, aiGenerations: 160 },
+  { date: "OCT 04", sources: 100, aiGenerations: 200 },
+  { date: "OCT 08", sources: 190, aiGenerations: 320 },
+  { date: "OCT 12", sources: 270, aiGenerations: 410 },
+  { date: "OCT 15", sources: 350, aiGenerations: 460 },
+  { date: "OCT 19", sources: 420, aiGenerations: 510 },
+  { date: "OCT 22", sources: 680, aiGenerations: 580 },
+  { date: "OCT 26", sources: 850, aiGenerations: 710 },
+  { date: "OCT 30", sources: 1000, aiGenerations: 800 },
 ];
 
 const mock90DData: ChartPoint[] = [
-  { date: "AUG 01", tweets: 120, aiGenerations: 300 },
-  { date: "AUG 15", tweets: 240, aiGenerations: 410 },
-  { date: "SEP 01", tweets: 380, aiGenerations: 550 },
-  { date: "SEP 15", tweets: 490, aiGenerations: 620 },
-  { date: "OCT 01", tweets: 650, aiGenerations: 700 },
-  { date: "OCT 15", tweets: 850, aiGenerations: 780 },
-  { date: "OCT 30", tweets: 1200, aiGenerations: 900 },
+  { date: "AUG 01", sources: 120, aiGenerations: 300 },
+  { date: "AUG 15", sources: 240, aiGenerations: 410 },
+  { date: "SEP 01", sources: 380, aiGenerations: 550 },
+  { date: "SEP 15", sources: 490, aiGenerations: 620 },
+  { date: "OCT 01", sources: 650, aiGenerations: 700 },
+  { date: "OCT 15", sources: 850, aiGenerations: 780 },
+  { date: "OCT 30", sources: 1200, aiGenerations: 900 },
 ];
 
 const TIMEFRAMES = ["7D", "30D", "90D"] as const;
 type Timeframe = (typeof TIMEFRAMES)[number] | "30D";
-type ActiveTab = "tweets" | "ai";
+type ActiveTab = "sources" | "ai";
 
 export interface GrowthChartProps {
-  /** Optional real daily series keyed by timeframe, e.g. from `tweets.daily`. */
+  /** Optional real daily series keyed by timeframe, e.g. from `sources.daily`. */
   dataByTimeframe?: Partial<Record<Timeframe, ChartPoint[]>>;
 }
 
 export function GrowthChart({ dataByTimeframe }: GrowthChartProps) {
-  const [activeTab, setActiveTab] = React.useState<ActiveTab>("tweets");
+  const [activeTab, setActiveTab] = React.useState<ActiveTab>("sources");
   const [timeframe, setTimeframe] = React.useState<"7D" | "30D" | "90D">("30D");
 
   const data = React.useMemo<ChartPoint[]>(() => {
     const real = dataByTimeframe?.[timeframe];
     if (real && real.length > 0) {
-      // Merge real per-day tweet counts onto the mock base so the AI
+      // Merge real per-day source counts onto the mock base so the AI
       // generations line stays populated (no real per-day AI series exists).
       const base =
         timeframe === "7D"
@@ -79,7 +79,7 @@ export function GrowthChart({ dataByTimeframe }: GrowthChartProps) {
       return base.map((b, i) => ({
         ...b,
         date: real[i]?.date ?? b.date,
-        tweets: real[i]?.tweets ?? b.tweets,
+        sources: real[i]?.sources ?? b.sources,
       }));
     }
     switch (timeframe) {
@@ -104,13 +104,13 @@ export function GrowthChart({ dataByTimeframe }: GrowthChartProps) {
             </span>
             <div className="flex items-center gap-6 border-b border-border/10 pb-0.5">
         <button
-          onClick={() => setActiveTab("tweets")}
+          onClick={() => setActiveTab("sources")}
           className={cn(
             "pb-2 text-lg font-bold text-muted-foreground transition-all border-b-2 border-transparent hover:text-foreground cursor-pointer leading-tight",
-            activeTab === "tweets" && "text-foreground border-primary"
+            activeTab === "sources" && "text-foreground border-primary"
           )}
         >
-          Tweets Collected
+          Sources Collected
         </button>
               <button
                 onClick={() => setActiveTab("ai")}
@@ -196,7 +196,7 @@ export function GrowthChart({ dataByTimeframe }: GrowthChartProps) {
                       <span className="flex items-center gap-1">
                         <span className="h-2 w-2 rounded-full bg-chart-1" />
                         <span>
-                          Tweets: <b>{payload.find((p) => p.dataKey === "tweets")?.value}</b>
+                          Sources: <b>{payload.find((p) => p.dataKey === "sources")?.value}</b>
                         </span>
                       </span>
                       <span className="flex items-center gap-1">
@@ -213,9 +213,9 @@ export function GrowthChart({ dataByTimeframe }: GrowthChartProps) {
 
             <Area
               type="monotone"
-              dataKey="tweets"
+              dataKey="sources"
               stroke="var(--chart-1)"
-              strokeWidth={activeTab === "tweets" ? 3 : 1.8}
+              strokeWidth={activeTab === "sources" ? 3 : 1.8}
               fill="url(#accentGradient)"
               strokeLinecap="round"
               strokeLinejoin="round"

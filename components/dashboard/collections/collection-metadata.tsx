@@ -4,27 +4,27 @@ import React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Layers, Tag, Clock, Calendar } from "lucide-react";
 import {
-  formatTweetCount,
+  formatSourceCount,
   formatTagCount,
   formatRelativeTime,
   formatCreatedDate,
 } from "@/lib/collection-detail-utils";
 
 interface CollectionMetadataProps {
-  tweetCount: number;
+  sourceCount: number;
   uniqueTagCount: number;
   updatedAtTime: string; // ISO date string
   createdAt: string; // ISO date string
 }
 
 export function CollectionMetadata({
-  tweetCount,
+  sourceCount,
   uniqueTagCount,
   updatedAtTime,
   createdAt,
 }: CollectionMetadataProps) {
   const chips = [
-    { icon: Layers, label: formatTweetCount(tweetCount) },
+    { icon: Layers, label: formatSourceCount(sourceCount) },
     { icon: Tag, label: formatTagCount(uniqueTagCount) },
     { icon: Clock, label: `Updated ${formatRelativeTime(updatedAtTime)}` },
     { icon: Calendar, label: `Created ${formatCreatedDate(createdAt)}` },

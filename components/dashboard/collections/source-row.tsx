@@ -4,19 +4,20 @@ import React, { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { TweetItem } from "@/lib/mock-dashboard-data";
-import { TweetHoverMenu } from "@/components/dashboard/collections/tweet-hover-menu";
-import { TweetDetailDialog } from "@/components/dashboard/library/tweet-detail-dialog";
+import { SourceItem } from "@/lib/mock-dashboard-data";
+import { SourceHoverMenu } from "@/components/dashboard/collections/source-hover-menu";
+import { SourceDetailDialog } from "@/components/dashboard/library/source-detail-dialog";
+import { PlatformLogo } from "@/components/landing/source-icons";
 
-export interface TweetRowProps {
-  tweet: TweetItem;
+export interface SourceRowProps {
+  source: SourceItem;
   isSelected: boolean;
   onSelectToggle: () => void;
 }
 
-export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
+export function SourceRow({ source, isSelected, onSelectToggle }: SourceRowProps) {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const initials = tweet.name
+  const initials = source.name
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -41,7 +42,7 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const allRows = Array.from(
-        document.querySelectorAll<HTMLElement>("[data-tweet-row]")
+        document.querySelectorAll<HTMLElement>("[data-source-row]")
       );
       const currentIndex = allRows.indexOf(e.currentTarget);
       if (currentIndex === -1) return;
@@ -53,7 +54,7 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
   return (
     <>
     <div
-      data-tweet-row
+      data-source-row
       tabIndex={0}
       role="row"
       aria-selected={isSelected}
@@ -67,10 +68,10 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
       {/* Checkbox */}
       <div className="shrink-0 pt-0.5">
         <Checkbox
-          id={`row-check-${tweet.id}`}
+          id={`row-check-${source.id}`}
           checked={isSelected}
           onCheckedChange={onSelectToggle}
-          aria-label={`Select tweet by ${tweet.name}`}
+          aria-label={`Select source by ${source.name}`}
           className={`h-4 w-4 rounded cursor-pointer border-border/40 data-[state=checked]:bg-primary data-[state=checked]:border-primary transition-opacity ${
             isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
           }`}
@@ -80,8 +81,8 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
       {/* Avatar */}
       <div className="shrink-0 pt-0.5">
         <Avatar className="h-9 w-9 border border-border/20 shadow-xs">
-          {tweet.avatarUrl && (
-            <AvatarImage src={tweet.avatarUrl} alt={tweet.name} className="object-cover" />
+          {source.avatarUrl && (
+            <AvatarImage src={source.avatarUrl} alt={source.name} className="object-cover" />
           )}
           <AvatarFallback className="bg-secondary text-secondary-foreground font-bold text-xs">
             {initials}
@@ -94,25 +95,27 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
         {/* Author row */}
         <div className="flex items-center gap-2">
           <span className="font-semibold text-sm text-foreground leading-none">
-            {tweet.name}
+            {source.name}
           </span>
           <span className="text-xs text-muted-foreground leading-none">
-            @{tweet.handle}
+            @{source.handle}
           </span>
-          <span className="ml-auto text-xs text-muted-foreground/60 font-medium shrink-0">
-            {tweet.timeAgo}
+          <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground/60 font-medium shrink-0">
+            <span>{source.timeAgo}</span>
+            {/* The mark of the platform this source came from. */}
+            <PlatformLogo platform={source.platform} className="h-3 w-3 opacity-70" />
           </span>
         </div>
 
-        {/* Tweet body */}
+        {/* Source body */}
         <p className="text-sm text-foreground/85 leading-relaxed line-clamp-2">
-          {tweet.content}
+          {source.content}
         </p>
 
         {/* Tags */}
-        {tweet.tags.length > 0 && (
+        {source.tags.length > 0 && (
           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-            {tweet.tags.slice(0, 3).map((tag) => (
+            {source.tags.slice(0, 3).map((tag) => (
               <Badge
                 key={tag}
                 variant="outline"
@@ -121,9 +124,9 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
                 #{tag.toLowerCase()}
               </Badge>
             ))}
-            {tweet.tags.length > 3 && (
+            {source.tags.length > 3 && (
               <span className="text-[10px] text-muted-foreground/60 font-medium">
-                +{tweet.tags.length - 3}
+                +{source.tags.length - 3}
               </span>
             )}
           </div>
@@ -135,12 +138,12 @@ export function TweetRow({ tweet, isSelected, onSelectToggle }: TweetRowProps) {
         className="absolute right-3 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none group-hover:pointer-events-auto z-10"
         aria-hidden="true"
       >
-        <TweetHoverMenu tweet={tweet} />
+        <SourceHoverMenu source={source} />
       </div>
     </div>
 
-    <TweetDetailDialog
-      tweet={tweet}
+    <SourceDetailDialog
+      source={source}
       open={isDetailOpen}
       onOpenChange={setIsDetailOpen}
     />

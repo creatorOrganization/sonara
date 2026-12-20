@@ -14,7 +14,7 @@ import { AnalyticsOverview } from "@/components/dashboard/analytics-overview";
 import { ContinueWorking } from "@/components/dashboard/continue-working";
 import { RecentContent } from "@/components/dashboard/recent-content";
 
-// Mock Data (pipeline remains mock; tweets/collections come from the store)
+// Mock Data (pipeline remains mock; sources/collections come from the store)
 import {
   mockAnalyticsStats,
   ProjectItem,
@@ -25,6 +25,7 @@ import {
 import { useProjects } from "@/hooks/use-projects";
 import { useCollections } from "@/hooks/use-collections";
 import { useDashboardAnalytics } from "@/hooks/use-analytics";
+import { countSourcesByPlatform } from "@/lib/collection-detail-utils";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
 import {
   DashboardStatsSkeleton,
@@ -81,7 +82,7 @@ function toProjectItem(project: Project): ProjectItem {
     publicId: project.publicId,
     tag: STATUS_TAG[project.status] ?? "PLANNING",
     title: project.name,
-    tweetsCount: project.outputCount,
+    sourcesCount: project.outputCount,
     durationEst: `${SUBTYPE_LABEL[project.type] ?? "Custom"} type`,
     stageName: project.collection?.name ?? "Collection",
     progress: STATUS_PROGRESS[project.status] ?? 0,
@@ -92,7 +93,7 @@ function toProjectItem(project: Project): ProjectItem {
 export default function DashboardPage() {
   const { user, isLoading, isLoggingOut } = useAuth();
   const router = useRouter();
-  const { tweets, collections } = useWorkspaceStore();
+  const { sources, collections } = useWorkspaceStore();
 
   const { data: projectsData, isLoading: isProjectsLoading } = useProjects({ limit: 100, sort: "updated" });
   const recentProjects = useMemo(() => {
@@ -105,44 +106,43 @@ export default function DashboardPage() {
   const { data: collectionsData } = useCollections({ limit: 100 });
   const { data: analyticsData, isLoading: isAnalyticsLoading } = useDashboardAnalytics();
 
-  const recentTweets = useMemo(() => {
+  const recentSources = useMemo(() => {
     const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
-    return tweets.filter((t) => new Date(t.capturedAt).getTime() >= dayAgo).length;
-  }, [tweets]);
+    return sources.filter((t) => new Date(t.capturedAt).getTime() >= dayAgo).length;
+  }, [sources]);
 
   const dashboardStats: AnalyticsStats = useMemo(() => {
     const storeLargest = collections.reduce<CollectionItem | null>(
-      (acc, c) => (c.tweetsCount > (acc?.tweetsCount ?? 0) ? c : acc),
+      (acc, c) => (c.sourcesCount > (acc?.sourcesCount ?? 0) ? c : acc),
       null
     );
     const storeRecent = [...collections].sort(
       (a, b) => new Date(b.updatedAtTime).getTime() - new Date(a.updatedAtTime).getTime()
     )[0];
 
-    const history = analyticsData && analyticsData.tweets.daily.length === 7
-      ? analyticsData.tweets.daily.map((d) => d.count)
-      : mockAnalyticsStats.tweetsCollected.history;
+    const history = analyticsData && analyticsData.sources.daily.length === 7
+      ? analyticsData.sources.daily.map((d) => d.count)
+      : mockAnalyticsStats.sourcesCollected.history;
 
-    // ── Real project-derived AI Generations + Podcast stats ──
+    // ── Real project-derived AI Generations ──
     const realProjects = projectsData?.items ?? [];
     const aiTotal = realProjects.reduce((acc, p) => acc + (p.outputCount ?? 0), 0);
     const aiRunning = realProjects.filter((p) => p.status === "in_review").length;
     const aiCompleted = aiTotal >= 0 ? Math.max(aiTotal, 0) : 0;
-    const podcastProjectsReal = realProjects.filter((p) => p.type === "podcast");
-    const podcastReady = podcastProjectsReal.filter(
-      (p) => p.status === "completed"
-    ).length;
-    const podcastDraft = podcastProjectsReal.filter(
-      (p) => p.status === "planning" || p.status === "in_review"
-    ).length;
+
+    // Where captures come from. The endpoint's tallies cover the whole library;
+    // the loaded store page is the fallback so the card is never blank.
+    const platforms = analyticsData?.sources.byPlatform?.length
+      ? analyticsData.sources.byPlatform
+      : countSourcesByPlatform(sources);
 
     return {
       ...mockAnalyticsStats,
-      tweetsCollected: {
-        ...mockAnalyticsStats.tweetsCollected,
-        total: analyticsData?.tweets.total ?? tweets.length,
-        todayChange: analyticsData?.tweets.savedToday ?? recentTweets,
-        trendPercentage: analyticsData?.tweets.trend7d ?? mockAnalyticsStats.tweetsCollected.trendPercentage,
+      sourcesCollected: {
+        ...mockAnalyticsStats.sourcesCollected,
+        total: analyticsData?.sources.total ?? sources.length,
+        todayChange: analyticsData?.sources.savedToday ?? recentSources,
+        trendPercentage: analyticsData?.sources.trend7d ?? mockAnalyticsStats.sourcesCollected.trendPercentage,
         history,
       },
       aiGenerations: {
@@ -152,29 +152,28 @@ export default function DashboardPage() {
         runningCount: aiRunning,
         progress: aiTotal > 0 ? Math.min(100, Math.round((aiRunning / aiTotal) * 100)) : 0,
       },
-      podcastProjects: {
-        total: podcastProjectsReal.length,
-        drafts: podcastDraft,
-        ready: podcastReady,
+      sourceBreakdown: {
+        total: platforms.reduce((acc, p) => acc + p.count, 0),
+        platforms,
       },
-collections: {
+      collections: {
         total: analyticsData?.collections.total ?? collections.length,
         largestName: analyticsData?.collections.largest?.name ?? storeLargest?.name ?? "—",
         largestCount: String(
-          analyticsData?.collections.largest?.tweetCount ?? storeLargest?.tweetsCount ?? 0,
+          analyticsData?.collections.largest?.sourceCount ?? storeLargest?.sourcesCount ?? 0,
         ),
         recentlyUpdated:
           analyticsData?.collections.recentlyUpdated?.name ?? storeRecent?.name ?? "—",
       },
     };
-  }, [analyticsData, tweets, collections, recentTweets]);
+  }, [analyticsData, sources, collections, recentSources]);
 
-  const dashboardRecentTweets = useMemo(() => {
-    return tweets
+  const dashboardRecentSources = useMemo(() => {
+    return sources
       .filter((t) => !t.isArchived)
       .sort((a, b) => new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime())
       .slice(0, 5);
-  }, [tweets]);
+  }, [sources]);
 
   // Never dead-end on the dashboard: an authenticated route with no user must
   // always bounce to /login (e.g. after sign-out, or a session that died
@@ -223,7 +222,7 @@ const handleReviewProject = (project: ProjectItem) => {
       {/* ── Welcome Hero Banner ────────────────────────────── */}
       <DashboardHero
         userName={user.name}
-        newTweetsCount={recentTweets}
+        newSourcesCount={recentSources}
         inReviewCount={2}
         onContinueProject={() => handleContinueProject()}
       />
@@ -235,7 +234,7 @@ const handleReviewProject = (project: ProjectItem) => {
         <AnalyticsOverview
           stats={dashboardStats}
           onNavigate={(section) => {
-            if (section === "tweets") router.push("/dashboard/library");
+            if (section === "sources") router.push("/dashboard/library");
             if (section === "collections") router.push("/dashboard/collections");
             if (section === "queue") router.push("/dashboard/queue");
             if (section === "projects") router.push("/dashboard/projects");
@@ -264,11 +263,11 @@ const handleReviewProject = (project: ProjectItem) => {
       {/* ── Bottom Grid Layout ──────────────────────────────── */}
       <div className="grid grid-cols-1 gap-8 items-start">
         
-        {/* Left Column (lg:col-span-2) - Recent Tweets */}
+        {/* Left Column (lg:col-span-2) - Recent Sources */}
         <div className="flex flex-col gap-8">
           {/* Recent Captures Inbox */}
           <RecentContent
-            tweets={dashboardRecentTweets}
+            sources={dashboardRecentSources}
             onManageFeeds={() => router.push("/dashboard/settings")}
           />
         </div>

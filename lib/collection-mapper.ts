@@ -16,7 +16,7 @@ export function mapApiCollectionToItem(collection: Collection): CollectionItem {
     description: collection.description ?? "",
     coverType: collection.coverType,
     coverValue: collection.coverValue,
-    tweetsCount: collection.tweetCount,
+    sourcesCount: collection.sourceCount,
     updatedAt: formatRelativeTime(updatedAt),
     updatedAtTime: collection.updatedAt,
     createdAt: collection.createdAt,

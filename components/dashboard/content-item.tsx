@@ -3,16 +3,17 @@
 import * as React from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { TweetItem } from "@/lib/mock-dashboard-data";
-import { TweetDetailDialog } from "@/components/dashboard/library/tweet-detail-dialog";
+import { SourceItem } from "@/lib/mock-dashboard-data";
+import { SourceDetailDialog } from "@/components/dashboard/library/source-detail-dialog";
+import { PlatformLogo } from "@/components/landing/source-icons";
 
 export interface ContentItemProps {
-  tweet: TweetItem;
+  source: SourceItem;
 }
 
-export function ContentItem({ tweet }: ContentItemProps) {
+export function ContentItem({ source }: ContentItemProps) {
   // Get initials for Avatar Fallback
-  const initials = tweet.name
+  const initials = source.name
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -37,60 +38,55 @@ export function ContentItem({ tweet }: ContentItemProps) {
     >
       {/* User Avatar */}
       <Avatar className="h-10 w-10 shrink-0 border border-border/20">
-        {tweet.avatarUrl && (
-          <AvatarImage src={tweet.avatarUrl} alt={tweet.name} className="object-cover" />
+        {source.avatarUrl && (
+          <AvatarImage src={source.avatarUrl} alt={source.name} className="object-cover" />
         )}
         <AvatarFallback className="bg-secondary text-secondary-foreground font-semibold text-sm">
           {initials}
         </AvatarFallback>
       </Avatar>
 
-      {/* Tweet Details */}
+      {/* Source Details */}
       <div className="flex-1 min-w-0 space-y-1.5">
         
         {/* Top meta row */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm text-foreground truncate">
-              {tweet.name}
+              {source.name}
             </span>
             <span className="text-xs text-muted-foreground truncate">
-              @{tweet.handle}
+              @{source.handle}
             </span>
             <Badge
               variant="secondary"
               className="text-[10px] bg-secondary/60 hover:bg-secondary/80 text-muted-foreground border-0 px-2 py-0.5 rounded-sm"
             >
-              {tweet.collection}
+              {source.collection}
             </Badge>
           </div>
           
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{tweet.timeAgo}</span>
+            <span>{source.timeAgo}</span>
             <span>&bull;</span>
-            {/* Custom SVG logo for X (Twitter) */}
-            <svg
-              viewBox="0 0 24 24"
-              width="10"
-              height="10"
-              fill="currentColor"
-              className="text-muted-foreground/60 group-hover:text-foreground transition-colors"
-            >
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
+            {/* The mark of the platform this source came from. */}
+            <PlatformLogo
+              platform={source.platform}
+              className="h-2.5 w-2.5 opacity-70 transition-opacity group-hover:opacity-100"
+            />
           </div>
         </div>
 
-        {/* Tweet content */}
+        {/* Source content */}
         <p className="text-sm text-muted-foreground leading-relaxed font-normal break-words pr-2 line-clamp-3">
-          {tweet.content}
+          {source.content}
         </p>
 
       </div>
     </div>
 
-    <TweetDetailDialog
-      tweet={tweet}
+    <SourceDetailDialog
+      source={source}
       open={isDetailOpen}
       onOpenChange={setIsDetailOpen}
     />
