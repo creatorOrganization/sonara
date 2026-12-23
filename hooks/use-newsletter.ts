@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/services/query-factory";
+import { createNewsletter } from "@/services/newsletters";
 import {
   getNewsletter,
   previewNewsletter,
@@ -33,6 +34,20 @@ export function useNewsletter(projectId: string | undefined) {
     },
     enabled: Boolean(projectId),
     placeholderData: (previous) => previous,
+  });
+}
+
+export function useCreateNewsletter(projectId: string | undefined) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => {
+      if (!projectId) throw new Error("Missing project id");
+      return createNewsletter(projectId);
+    },
+    onSuccess: (newsletter) => {
+      queryClient.setQueryData(queryKeys.newsletters.detail(newsletter.projectId), newsletter);
+    },
   });
 }
 

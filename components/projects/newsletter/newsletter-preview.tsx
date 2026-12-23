@@ -4,8 +4,9 @@ import * as React from "react";
 import type { NewsletterDraft, NewsletterResource } from "@/types/newsletter";
 import type { Project } from "@/types/projects";
 import { useNewsletterPreview } from "@/hooks/use-newsletter";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, FileWarning, Loader2, Monitor, RefreshCw, Smartphone } from "lucide-react";
+import { ArrowLeft, FileWarning, Loader2, Mail, Monitor, RefreshCw, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ViewMode = "desktop" | "mobile";
@@ -40,6 +41,7 @@ export function NewsletterPreview({
     isError,
     reset,
   } = useNewsletterPreview(project.publicId);
+  const { user } = useAuth();
 
   // Server-render the LIVE draft through the shared newsletter email template.
   React.useEffect(() => {
@@ -50,27 +52,42 @@ export function NewsletterPreview({
   React.useEffect(() => () => reset(), [reset]);
 
   const isEmpty = draft.sections.length === 0;
-  const senderName = data?.senderName?.trim() || newsletter?.config?.senderName?.trim() || project.name;
+  const senderName =
+    data?.senderName?.trim() ||
+    user?.name?.trim() ||
+    user?.email ||
+    newsletter?.config?.senderName?.trim() ||
+    project.name;
+  const senderInitials = senderName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
   const subjectLine = data?.subjectLine?.trim() || draft.subjectLine || newsletter?.subjectLine || "(No subject)";
   const previewText = data?.previewText?.trim() || draft.previewText || "";
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col bg-background">
-      {/* Header */}
-      <div className="h-14 border-b border-border/40 flex items-center justify-between px-6 shrink-0 bg-background/95 backdrop-blur">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={onBackToEditor} className="gap-1.5 text-muted-foreground hover:text-foreground">
+    <div className="flex h-[calc(100vh-4rem)] flex-col bg-[#f5f4f1] text-foreground">
+      <header className="flex min-h-[72px] shrink-0 items-center justify-between border-b border-border/50 bg-background/90 px-4 backdrop-blur sm:px-7">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onBackToEditor}
+            className="gap-1.5 rounded-lg text-muted-foreground hover:text-foreground"
+          >
             <ArrowLeft className="h-4 w-4" />
-            Back to editor
+            <span className="hidden sm:inline">Back to editor</span>
           </Button>
-          <div className="h-4 w-px bg-border/30" />
-          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-            Email Preview Canvas
-          </span>
+          <div className="hidden h-8 w-px bg-border/50 sm:block" />
+          <div className="hidden sm:block">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Newsletter studio</p>
+            <p className="mt-0.5 text-sm font-semibold">Inbox preview</p>
+          </div>
         </div>
 
-        {/* Viewport toggle — only resizes the iframe viewport, never the content */}
-        <div className="flex items-center gap-1 border border-border/30 rounded-lg p-0.5 bg-secondary/20">
+        <div className="flex items-center gap-1 rounded-xl border border-border/50 bg-secondary/30 p-1">
           {(["desktop", "mobile"] as const).map((mode) => {
             const Icon = mode === "desktop" ? Monitor : Smartphone;
             return (
@@ -79,64 +96,64 @@ export function NewsletterPreview({
                 size="sm"
                 variant="ghost"
                 onClick={() => setViewMode(mode)}
+                aria-pressed={viewMode === mode}
                 className={cn(
-                  "h-7 px-2.5 gap-1.5 text-xs rounded-md transition-colors cursor-pointer",
+                  "h-8 rounded-lg px-3 text-xs transition-colors",
                   viewMode === mode
-                    ? "bg-background text-foreground shadow-xs"
+                    ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                <Icon className="mr-1.5 h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{mode.charAt(0).toUpperCase() + mode.slice(1)}</span>
               </Button>
             );
           })}
         </div>
-      </div>
+      </header>
 
-      {/* Email canvas */}
-      <div className="flex-1 overflow-auto bg-secondary/10 flex justify-center py-10 px-4">
+      <main className="flex-1 overflow-auto px-3 py-5 sm:px-6 sm:py-9">
         {isEmpty ? (
           <EmptyState onBackToEditor={onBackToEditor} />
         ) : (
-          <div className={cn(
-            "flex flex-col rounded-2xl border border-border/30 overflow-hidden bg-[#f6f6f6] shadow-lg transition-all duration-300 w-full min-w-0",
-            VIEWPORT_WIDTHS[viewMode]
-          )}>
-            {/* Simulated email client top bar */}
-            <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-2 shrink-0">
-              <div className="flex gap-1.5">
-                <div className="h-3 w-3 rounded-full bg-red-400" />
-                <div className="h-3 w-3 rounded-full bg-yellow-400" />
-                <div className="h-3 w-3 rounded-full bg-green-400" />
-              </div>
-              <div className="flex-1 text-center">
-                <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
-                  Email Preview Canvas
-                </span>
-              </div>
-            </div>
-
-            {/* Email metadata bar */}
-            <div className="bg-white border-b border-gray-100 px-5 py-3 space-y-1 shrink-0">
-              <div className="flex items-baseline gap-2">
-                <span className="text-[10px] font-bold text-gray-400 uppercase w-16 shrink-0">From</span>
-                <span className="text-xs text-gray-700 font-semibold truncate">{senderName}</span>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-[10px] font-bold text-gray-400 uppercase w-16 shrink-0">Subject</span>
-                <span className="text-xs text-gray-900 font-bold truncate">{subjectLine}</span>
-              </div>
-              {previewText && (
-                <div className="flex items-baseline gap-2">
-                  <span className="text-[10px] font-bold text-gray-400 uppercase w-16 shrink-0">Preview</span>
-                  <span className="text-xs text-gray-500 truncate">{previewText}</span>
-                </div>
+          <div className="mx-auto flex justify-center">
+            <section
+              aria-label="Email message preview"
+              className={cn(
+                "flex min-h-[720px] w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e7e4de] bg-white shadow-[0_24px_70px_-32px_rgba(28,32,40,0.28)] transition-all duration-300",
+                VIEWPORT_WIDTHS[viewMode]
               )}
-            </div>
+            >
+              <div className="flex shrink-0 items-center gap-2 border-b border-[#eeece8] bg-white px-5 py-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f4f0e8] text-[#856a42]">
+                  <Mail className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-foreground">Message preview</p>
+                  <p className="text-[10px] text-muted-foreground">How your edition appears in an inbox</p>
+                </div>
+              </div>
 
-            {/* Rendered email: server HTML inside an isolated, sandboxed iframe */}
-            <div className="flex-1 min-h-[480px] bg-[#f6f6f6]">
+              <div className="shrink-0 border-b border-[#eeece8] bg-white px-5 py-5 sm:px-7">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eee8dc] text-xs font-bold tracking-wide text-[#705b3d]">
+                    {senderInitials || "U"}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#202733]">{senderName}</p>
+                    <p className="mt-0.5 text-xs text-[#818894]">From</p>
+                  </div>
+                </div>
+                <div className="mt-5 pl-0 sm:pl-[52px]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#9a7a4e]">Subject</p>
+                  <p className="mt-1 text-base font-semibold leading-6 text-[#202733] sm:text-lg">{subjectLine}</p>
+                  {previewText && (
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-5 text-[#737b86]">{previewText}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex-1 min-h-[500px] bg-[#f8f7f4]">
               {isPending ? (
                 <LoadingState />
               ) : isError ? (
@@ -146,13 +163,14 @@ export function NewsletterPreview({
                   title="Newsletter email preview"
                   srcDoc={data.html}
                   sandbox=""
-                  className="w-full h-full bg-[#f6f6f6]"
+                  className="h-full min-h-[680px] w-full bg-[#f8f7f4]"
                 />
               ) : null}
-            </div>
+              </div>
+            </section>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

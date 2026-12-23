@@ -11,8 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Sparkles, Database, HelpCircle } from "lucide-react";
+import { ArrowLeft, Sparkles, Database, HelpCircle, Edit2, Loader2, UserRound } from "lucide-react";
 import Link from "next/link";
+import { useAuth } from "@/hooks/use-auth";
 import {
   NEWSLETTER_CONFIG_VERSION,
   NEWSLETTER_MAX_SECTIONS,
@@ -20,7 +21,6 @@ import {
 import type { NewsletterConfig, NewsletterTargetLength } from "@/types/newsletter";
 
 const configSchema = z.object({
-  senderName: z.string().min(1, "Sender name is required"),
   tone: z.string().min(1, "Tone is required"),
   audience: z.string().min(1, "Audience is required"),
   targetLength: z.enum(["short", "medium", "long"]),
@@ -34,6 +34,8 @@ export interface NewsletterGenerationConfigProps {
   /** Current config snapshot (from a prior run) to pre-fill the form. */
   initialConfig?: NewsletterConfig | null;
   onGenerate: (config: NewsletterConfig) => void;
+  onStartManual: () => void;
+  isStartingManual?: boolean;
 }
 
 const TARGET_LENGTHS: { value: NewsletterTargetLength; label: string; desc: string }[] = [
@@ -46,12 +48,16 @@ export function NewsletterGenerationConfig({
   collection,
   initialConfig,
   onGenerate,
+  onStartManual,
+  isStartingManual = false,
 }: NewsletterGenerationConfigProps) {
+  const [method, setMethod] = React.useState<"collection" | "manual">("collection");
+  const { user } = useAuth();
+  const senderName = user?.name?.trim() || user?.email || "Your account";
   const { control, handleSubmit, watch } = useForm<z.infer<typeof configSchema>>({
     resolver: zodResolver(configSchema),
     defaultValues: initialConfig
       ? {
-          senderName: initialConfig.senderName,
           tone: initialConfig.tone,
           audience: initialConfig.audience,
           targetLength: initialConfig.targetLength,
@@ -59,7 +65,6 @@ export function NewsletterGenerationConfig({
           additionalInstructions: initialConfig.additionalInstructions,
         }
       : {
-          senderName: "ThreadPod",
           tone: "Informative and approachable",
           audience: "Readers curious about the topic",
           targetLength: "medium",
@@ -71,7 +76,7 @@ export function NewsletterGenerationConfig({
   const onSubmit = (data: z.infer<typeof configSchema>) => {
     onGenerate({
       version: NEWSLETTER_CONFIG_VERSION,
-      senderName: data.senderName,
+      senderName: user?.name?.trim() || user?.email || "Creator",
       tone: data.tone,
       audience: data.audience,
       targetLength: data.targetLength,
@@ -84,6 +89,14 @@ export function NewsletterGenerationConfig({
 
   const selectedLength = watch("targetLength");
   const sections = watch("sections");
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (method === "manual") {
+      event.preventDefault();
+      if (!isStartingManual) onStartManual();
+      return;
+    }
+    void handleSubmit(onSubmit)(event);
+  };
 
   return (
     <PageContainer
@@ -98,7 +111,7 @@ export function NewsletterGenerationConfig({
         </Button>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pb-16">
+      <form onSubmit={handleFormSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pb-16">
         {/* Left: intro + edition notes */}
         <div className="lg:col-span-7 space-y-8">
           <div className="space-y-3">
@@ -106,13 +119,54 @@ export function NewsletterGenerationConfig({
               Plan an <span className="font-semibold text-primary">email edition</span>?
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Configure the sender, tone and length — Sonara plans the section
-              structure, then writes the edition grounded on your collection.
+              Generate an edition from your collection or start with a blank
+              newsletter and write it yourself.
             </p>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              aria-pressed={method === "collection"}
+              onClick={() => setMethod("collection")}
+              className={[
+                "rounded-xl border p-4 text-left transition-colors",
+                method === "collection"
+                  ? "border-primary bg-primary/5"
+                  : "border-border/30 hover:border-border",
+              ].join(" ")}
+            >
+              <span className="flex items-center gap-2 text-sm font-bold text-foreground">
+                <Sparkles className="h-4 w-4 text-primary" />
+                Generate from Collection
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Plan and write an edition from saved sources.
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={method === "manual"}
+              onClick={() => setMethod("manual")}
+              className={[
+                "rounded-xl border p-4 text-left transition-colors",
+                method === "manual"
+                  ? "border-primary bg-primary/5"
+                  : "border-border/30 hover:border-border",
+              ].join(" ")}
+            >
+              <span className="flex items-center gap-2 text-sm font-bold text-foreground">
+                <Edit2 className="h-4 w-4 text-primary" />
+                Write Manually
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Open a blank newsletter editor.
+              </span>
+            </button>
+          </div>
+
           {/* Edition config */}
-          <Card className="border-border/15 bg-card/70 shadow-lg backdrop-blur-md">
+          <Card className={`border-border/15 bg-card/70 shadow-lg backdrop-blur-md ${method === "manual" ? "hidden" : ""}`}>
             <CardContent className="p-6 space-y-6">
               <div className="flex items-center justify-between border-b border-border/10 pb-4">
                 <div className="flex items-center gap-2">
@@ -127,16 +181,15 @@ export function NewsletterGenerationConfig({
               </div>
 
               <div className="space-y-5">
-                {/* Sender name */}
-                <div className="space-y-2">
-                  <label htmlFor="senderName" className="text-xs font-semibold text-foreground">Sender Name</label>
-                  <Controller
-                    name="senderName"
-                    control={control}
-                    render={({ field }) => (
-                      <Input id="senderName" {...field} placeholder="e.g. ThreadPod" className="h-10 text-xs bg-background/50 border-border/15 focus-visible:ring-primary/45" />
-                    )}
-                  />
+                <div className="flex items-center gap-3 rounded-xl border border-border/20 bg-secondary/15 p-3.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <UserRound className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">From</p>
+                    <p className="truncate text-sm font-semibold text-foreground">{senderName}</p>
+                    <p className="text-[11px] text-muted-foreground">Your account is the sender.</p>
+                  </div>
                 </div>
 
                 {/* Tone */}
@@ -181,7 +234,7 @@ export function NewsletterGenerationConfig({
 
         {/* Right: length + sections */}
         <div className="lg:col-span-5">
-          <Card className="border-border/15 bg-card/70 shadow-lg backdrop-blur-md">
+          <Card className={`border-border/15 bg-card/70 shadow-lg backdrop-blur-md ${method === "manual" ? "hidden" : ""}`}>
             <CardContent className="p-6 space-y-6">
               <div className="flex items-center justify-between border-b border-border/10 pb-4">
                 <div className="flex items-center gap-2">
@@ -278,6 +331,36 @@ export function NewsletterGenerationConfig({
               </div>
             </CardContent>
           </Card>
+          {method === "manual" && (
+            <Card className="border-border/15 bg-card/70 shadow-lg backdrop-blur-md">
+              <CardContent className="p-6 space-y-5">
+                <div className="space-y-2">
+                  <h2 className="text-sm font-bold text-foreground">Start with a blank edition</h2>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Your newsletter draft will be saved to this project. You can add a subject,
+                    preview text and sections in the editor.
+                  </p>
+                </div>
+                <Button
+                  type="submit"
+                  disabled={isStartingManual}
+                  className="w-full h-10 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg"
+                >
+                  {isStartingManual ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Opening Editor…
+                    </>
+                  ) : (
+                    <>
+                      <Edit2 className="h-3.5 w-3.5" />
+                      Open Blank Editor
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </form>
     </PageContainer>

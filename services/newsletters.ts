@@ -29,6 +29,13 @@ export interface SaveNewsletterInput {
   content: NewsletterDraft;
 }
 
+/** POST /api/projects/:projectId/newsletter — create a blank manual edition. */
+export async function createNewsletter(projectId: string): Promise<NewsletterResource> {
+  const response = await apiClient.post<unknown>(`/projects/${projectId}/newsletter`, {});
+  const data = unwrap<{ newsletter: NewsletterResource }>(response.data);
+  return data.newsletter;
+}
+
 /** GET /api/projects/:projectId/newsletter — `null` when none exists yet. */
 export async function getNewsletter(projectId: string): Promise<NewsletterResource | null> {
   const response = await apiClient.get<unknown>(`/projects/${projectId}/newsletter`);

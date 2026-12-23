@@ -1,10 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type { Project } from "@/types/projects";
 import type { NewsletterConfig, NewsletterDraft, NewsletterResource } from "@/types/newsletter";
 import { useCollectionDetail } from "@/hooks/use-collections";
-import { useNewsletter } from "@/hooks/use-newsletter";
+import { useCreateNewsletter, useNewsletter } from "@/hooks/use-newsletter";
+import { ApiError } from "@/services/api-client";
+import { queryKeys } from "@/services/query-factory";
 import { NewsletterGenerationConfig } from "./newsletter-generation-config";
 import { NewsletterGenerationState } from "./newsletter-generation-state";
 import { NewsletterEditor } from "./newsletter-editor";
@@ -25,12 +29,15 @@ export function NewsletterProject({
   const [draft, setDraft] = React.useState<NewsletterDraft | null>(null);
   const [currentNewsletter, setCurrentNewsletter] = React.useState<NewsletterResource | null>(null);
   const [focusMode, setFocusMode] = React.useState<boolean>(false);
+  const [isStartingManual, setIsStartingManual] = React.useState(false);
+  const queryClient = useQueryClient();
 
   // Fetch the source collection details + the project's current newsletter row.
   const { data: collectionDetail, isLoading: isCollectionLoading } = useCollectionDetail(
     project.collectionId
   );
   const { data: newsletterRow, isLoading: isNewsletterLoading } = useNewsletter(project.publicId);
+  const createNewsletterMutation = useCreateNewsletter(project.publicId);
 
   const collection = collectionDetail?.collection;
   const sources = collectionDetail?.items || [];
@@ -60,17 +67,51 @@ export function NewsletterProject({
       return;
     }
 
-    if (newsletterRow?.content) {
+    if (newsletterRow?.content || newsletterRow?.status === "draft") {
       setCurrentNewsletter(newsletterRow);
-      setDraft(newsletterRow.content);
+      setDraft(newsletterRow.content ?? emptyNewsletter(project.name));
       setStep("editor");
     }
-  }, [newsletterRow, isNewsletterLoading, regenerate, isCollectionLoading]);
+  }, [newsletterRow, isNewsletterLoading, regenerate, isCollectionLoading, project.name]);
 
   const handleGenerate = (nextConfig: NewsletterConfig) => {
     setConfig(nextConfig);
     setStep("generating");
   };
+
+  const handleStartManual = React.useCallback(async () => {
+    if (isStartingManual) return;
+    setIsStartingManual(true);
+    try {
+      const created = await createNewsletterMutation.mutateAsync();
+      setCurrentNewsletter(created);
+      setDraft(emptyNewsletter(project.name));
+      setStep("editor");
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "NEWSLETTER_ALREADY_EXISTS") {
+        const existing = (err.data as { error?: { details?: { newsletter?: NewsletterResource } } })
+          ?.error?.details?.newsletter;
+        if (existing) {
+          queryClient.setQueryData(queryKeys.newsletters.detail(project.publicId), existing);
+          setCurrentNewsletter(existing);
+          setDraft(existing.content ?? emptyNewsletter(project.name));
+          setStep("editor");
+          return;
+        }
+      }
+      toast.error(
+        err instanceof ApiError ? err.message : "Could not start the editor. Please try again."
+      );
+    } finally {
+      setIsStartingManual(false);
+    }
+  }, [
+    createNewsletterMutation,
+    isStartingManual,
+    project.name,
+    project.publicId,
+    queryClient,
+  ]);
 
   const handleGenerationComplete = React.useCallback((generated: NewsletterResource) => {
     setCurrentNewsletter(generated);
@@ -97,6 +138,8 @@ export function NewsletterProject({
           collection={collection}
           initialConfig={config}
           onGenerate={handleGenerate}
+          onStartManual={handleStartManual}
+          isStartingManual={isStartingManual}
         />
       )}
 

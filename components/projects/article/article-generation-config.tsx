@@ -56,11 +56,16 @@ export function ArticleGenerationConfig({
 
   const onSubmit = (data: GenerationConfigValues) => {
     if (isStartingManual) return;
+    onGenerate(data);
+  };
+
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     if (method === "manual") {
-      onStartManual();
-    } else {
-      onGenerate(data);
+      event.preventDefault();
+      if (!isStartingManual) onStartManual();
+      return;
     }
+    void handleSubmit(onSubmit)(event);
   };
 
   const selectedGoal = watch("primaryGoal");
@@ -94,7 +99,7 @@ export function ArticleGenerationConfig({
         </Button>
       }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pb-16">
+      <form onSubmit={handleFormSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pb-16">
         
         {/* Left Side: Interactive Selection Option Cards */}
         <div className="lg:col-span-7 space-y-8">
@@ -237,7 +242,7 @@ export function ArticleGenerationConfig({
               </div>
 
               {/* Form Input fields */}
-              <div className="space-y-5">
+              <div className={cn("space-y-5", method === "manual" && "hidden")}>
                 {/* Primary Goal */}
                 <div className="space-y-2.5">
                   <span className="text-xs font-semibold text-foreground">Primary Goal</span>
@@ -288,7 +293,7 @@ export function ArticleGenerationConfig({
                 {/* Voice & Tone sliders */}
                 <div className="space-y-4 pt-1">
                   <span className="text-xs font-semibold text-foreground">Voice & Tone</span>
-                  
+
                   {/* Slider 1: Professional vs Conversational */}
                   <div className="space-y-1.5">
                     <div className="flex justify-between text-[10px] font-bold text-muted-foreground uppercase tracking-wider">

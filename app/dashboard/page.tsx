@@ -98,7 +98,10 @@ export default function DashboardPage() {
   const { data: projectsData, isLoading: isProjectsLoading } = useProjects({ limit: 100, sort: "updated" });
   const recentProjects = useMemo(() => {
     const items = projectsData?.items ?? [];
-    return items.slice(0, 3).map(toProjectItem);
+    return [...items]
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+      .slice(0, 3)
+      .map(toProjectItem);
   }, [projectsData?.items]);
 
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false);
@@ -195,7 +198,11 @@ export default function DashboardPage() {
   }
 
   const handleContinueProject = (project?: ProjectItem) => {
-    router.push(`/dashboard/projects/${project?.publicId ?? project?.id ?? ""}`);
+    if (!project) {
+      router.push("/dashboard/projects");
+      return;
+    }
+    router.push(`/dashboard/projects/${project.publicId ?? project.id}`);
   };
 
 const handleReviewProject = (project: ProjectItem) => {
@@ -224,7 +231,7 @@ const handleReviewProject = (project: ProjectItem) => {
         userName={user.name}
         newSourcesCount={recentSources}
         inReviewCount={2}
-        onContinueProject={() => handleContinueProject()}
+        onContinueProject={() => handleContinueProject(recentProjects[0])}
       />
 
 {/* ── Analytics Overview Cards ───────────────────────── */}
