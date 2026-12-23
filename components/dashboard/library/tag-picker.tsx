@@ -8,7 +8,7 @@ import { Check, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface TagPickerContentProps {
-  /** Tag names already applied to the target (tweet or selection). */
+  /** Tag names already applied to the target (source or selection). */
   appliedTags: string[];
   /** Called with only the newly-selected tag names (never re-applies existing ones). */
   onApply: (tagNames: string[]) => void;
@@ -18,7 +18,7 @@ interface TagPickerContentProps {
 }
 
 /**
- * Pick from existing tags to apply to a tweet (or a bulk selection). Tags can
+ * Pick from existing tags to apply to a source (or a bulk selection). Tags can
  * only be selected from ones that already exist — creating new tags happens in
  * the global "My Tags" manager, never here.
  */

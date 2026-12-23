@@ -110,7 +110,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
 
   const handleDelete = () => {
     toast(`Delete "${collection.name}"?`, {
-      description: "This curation workspace will be permanently removed. Underlying tweets stay in your library.",
+      description: "This curation workspace will be permanently removed. Underlying sources stay in your library.",
       action: {
         label: "Delete",
         onClick: () => deleteCollectionMutation.mutate(apiId),
@@ -164,7 +164,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
         </Link>
 
         {/* Collection details */}
-        <CardContent className="p-5 flex-1 flex flex-col justify-between gap-5 pl-8 relative">
+        <CardContent className="p-5 flex-1 flex flex-col gap-5 pl-8 relative">
           
           {/* Left Spine shadow line to complete the notebook binding aesthetic */}
           <div className="absolute left-3.5 top-0 bottom-0 w-[1px] bg-black/5 dark:bg-white/5 z-20" />
@@ -175,7 +175,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
             <div className="flex items-center justify-between">
               <span className="text-[10.5px] font-semibold text-muted-foreground/80 flex items-center gap-1">
                 <Layers className="h-3.5 w-3.5 opacity-60" />
-                {collection.tweetsCount} {collection.tweetsCount === 1 ? "Tweet" : "Tweets"}
+                {collection.sourcesCount} {collection.sourcesCount === 1 ? "Source" : "Sources"}
               </span>
               <CollectionStatus status={collection.status} />
             </div>

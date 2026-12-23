@@ -3,9 +3,9 @@
 import * as React from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type { ThreadPost } from "@/types/thread";
-import { MAX_TWEET_CHARS } from "@/types/thread";
+import { MAX_SOURCE_CHARS } from "@/types/thread";
 import { Button } from "@/components/ui/button";
 import { AutoGrowTextarea } from "@/components/ui/auto-grow-textarea";
 import {
@@ -31,14 +31,14 @@ interface ThreadPostCardProps {
   index: number;
   totalPosts: number;
   isSelected: boolean;
-  tweets: Tweet[];
+  sources: Source[];
   onSelect: () => void;
   onChange: (content: string) => void;
   onDelete: () => void;
   onDuplicate: () => void;
   onInsertAfter: () => void;
   onInsertBefore: () => void;
-  onLinkSource: (tweetId: string, postId: string) => void;
+  onLinkSource: (sourceId: string, postId: string) => void;
 }
 
 export function ThreadPostCard({
@@ -67,9 +67,9 @@ export function ThreadPostCard({
   };
 
   const charCount = post.content.length;
-  const isOverLimit = charCount > MAX_TWEET_CHARS;
-  const isNearLimit = charCount > MAX_TWEET_CHARS * 0.85 && !isOverLimit;
-  const charPct = Math.min((charCount / MAX_TWEET_CHARS) * 100, 100);
+  const isOverLimit = charCount > MAX_SOURCE_CHARS;
+  const isNearLimit = charCount > MAX_SOURCE_CHARS * 0.85 && !isOverLimit;
+  const charPct = Math.min((charCount / MAX_SOURCE_CHARS) * 100, 100);
 
   const paddedIndex = String(index + 1).padStart(2, "0");
 
@@ -161,7 +161,7 @@ export function ThreadPostCard({
                   : "text-muted-foreground/50"
               )}
             >
-              {charCount}/{MAX_TWEET_CHARS}
+              {charCount}/{MAX_SOURCE_CHARS}
             </span>
 
             {/* Circular progress */}

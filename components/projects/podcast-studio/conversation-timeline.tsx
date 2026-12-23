@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type {
   PodcastStudioBlock,
   PodcastStudioBreak,
@@ -15,8 +15,8 @@ import { Plus, AlertCircle } from "lucide-react";
 export interface ConversationTimelineProps {
   /** The full script data */
   script: PodcastStudioScript;
-  /** The collection's tweets, used to resolve source references for display. */
-  sources?: Tweet[];
+  /** The collection's sources, used to resolve source references for display. */
+  sources?: Source[];
   /** Callback to update the script */
   onScriptChange?: (script: PodcastStudioScript) => void;
   /** Whether editing is enabled */

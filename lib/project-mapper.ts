@@ -4,7 +4,7 @@ import type { CollectionProjectItem } from "@/lib/mock-dashboard-data";
 /**
  * Maps a backend `Project` onto the rich `CollectionProjectItem` shape the
  * collection detail page renders. Status maps to the UI tag; type maps to the
- * output-type label; outputCount stands in for the tweet count.
+ * output-type label; outputCount stands in for the source count.
  */
 export function mapApiProjectToItem(project: Project): CollectionProjectItem {
   return {
@@ -12,7 +12,7 @@ export function mapApiProjectToItem(project: Project): CollectionProjectItem {
     publicId: project.publicId,
     tag: statusToTag(project.status),
     title: project.name,
-    tweetsCount: project.outputCount,
+    sourcesCount: project.outputCount,
     durationEst: "",
     stageName: project.status,
     progress: statusToProgress(project.status),

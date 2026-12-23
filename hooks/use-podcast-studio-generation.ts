@@ -37,7 +37,7 @@ export interface PodcastStudioProgress {
 export interface UsePodcastStudioGenerationOptions {
   projectId: string;
   collectionId: string;
-  tweetIds: string[];
+  sourceIds: string[];
   config: PodcastStudioConfig;
   title?: string;
   brief?: string;
@@ -92,7 +92,7 @@ function stagesForPhase(phase: PodcastStudioPhase): StageStatus[] {
 
 /**
  * Client-driven single-call v2 podcast generation:
- *   request -> `podcast.script.v2` with `input.podcastConfig + tweetIds`
+ *   request -> `podcast.script.v2` with `input.podcastConfig + sourceIds`
  * The backend runs the staged engine inside ONE generation row; the worker
  * completion hook materializes the `podcast_scripts` row, which this hook then
  * refetches so the studio editor opens with the canonical script.
@@ -100,7 +100,7 @@ function stagesForPhase(phase: PodcastStudioPhase): StageStatus[] {
 export function usePodcastStudioGeneration({
   projectId,
   collectionId,
-  tweetIds,
+  sourceIds,
   config,
   title,
   brief,
@@ -200,7 +200,7 @@ export function usePodcastStudioGeneration({
         input: {
           title: title?.trim() || undefined,
           brief,
-          tweetIds,
+          sourceIds,
           podcastConfig: config,
         },
       });
@@ -218,7 +218,7 @@ export function usePodcastStudioGeneration({
   }, [
     projectId,
     collectionId,
-    tweetIds,
+    sourceIds,
     config,
     title,
     brief,

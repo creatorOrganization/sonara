@@ -11,9 +11,9 @@ export function useDashboardAnalytics() {
     queryFn: getDashboardStats,
     staleTime: 30_000,
     placeholderData: (previous) => previous,
-    // Tweet totals and "saved today" shift the moment the extension captures
+    // Source totals and "saved today" shift the moment the extension captures
     // something, so these counters are polled on the same cadence as the
-    // tweet lists they summarize.
+    // source lists they summarize.
     refetchInterval: LIVE_REFRESH_INTERVAL_MS,
     refetchIntervalInBackground: false,
   });

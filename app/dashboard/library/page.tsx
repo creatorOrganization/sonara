@@ -9,9 +9,9 @@ import { Input } from "@/components/ui/input";
 import { useWorkspaceStore } from "@/components/providers/workspace-store";
 import { useTags, useCreateTag, useDeleteTag } from "@/hooks/use-tags";
 import type { Tag as TagItem } from "@/types/tags";
-import { TweetCard } from "@/components/dashboard/library/tweet-card";
-import { TweetListItem } from "@/components/dashboard/library/tweet-list-item";
-import { TweetFilters, FilterState, defaultFilters } from "@/components/dashboard/library/tweet-filters";
+import { SourceCard } from "@/components/dashboard/library/source-card";
+import { SourceListItem } from "@/components/dashboard/library/source-list-item";
+import { SourceFilters, FilterState, defaultFilters } from "@/components/dashboard/library/source-filters";
 import { BulkCommandBar } from "@/components/dashboard/library/bulk-command-bar";
 import {
   DropdownMenu,
@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/dialog";
 
 export default function LibraryPage() {
-  const { tweets, isLoading } = useWorkspaceStore();
+  const { sources, isLoading } = useWorkspaceStore();
   const { data: tagsData } = useTags();
   const createTagMutation = useCreateTag();
   const deleteTagMutation = useDeleteTag();
@@ -38,7 +38,7 @@ export default function LibraryPage() {
   // Search and view states
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "likes" | "retweets">("newest");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "likes" | "reposts">("newest");
   const [quickFilter, setQuickFilter] = useState<"all" | "unorganized" | "in-collection" | "favorites" | "archived">("all");
   
   // Advanced filters state
@@ -87,8 +87,8 @@ export default function LibraryPage() {
   };
 
   // Filter & Sort Logic
-  const processedTweets = useMemo(() => {
-    let result = [...tweets];
+  const processedSources = useMemo(() => {
+    let result = [...sources];
 
     // Exclude archived unless explicitly filtering by archived status
     if (advancedFilters.status !== "archived" && quickFilter !== "archived") {
@@ -150,8 +150,8 @@ export default function LibraryPage() {
         return new Date(a.capturedAt).getTime() - new Date(b.capturedAt).getTime();
       } else if (sortOrder === "likes") {
         return b.likesCount - a.likesCount;
-      } else if (sortOrder === "retweets") {
-        return b.retweetsCount - a.retweetsCount;
+      } else if (sortOrder === "reposts") {
+        return b.repostsCount - a.repostsCount;
       } else {
         // default newest
         return new Date(b.capturedAt).getTime() - new Date(a.capturedAt).getTime();
@@ -159,7 +159,7 @@ export default function LibraryPage() {
     });
 
     return result;
-  }, [tweets, searchQuery, sortOrder, quickFilter, advancedFilters]);
+  }, [sources, searchQuery, sortOrder, quickFilter, advancedFilters]);
 
   // Selection handlers
   const handleSelectToggle = (id: string) => {
@@ -169,16 +169,16 @@ export default function LibraryPage() {
   };
 
   const handleSelectAllToggle = () => {
-    if (selectedIds.length === processedTweets.length) {
+    if (selectedIds.length === processedSources.length) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(processedTweets.map((t) => t.id));
+      setSelectedIds(processedSources.map((t) => t.id));
     }
   };
 
   if (isLoading) {
     return (
-      <PageContainer title="Tweet Library" description="Loading captured tweets...">
+      <PageContainer title="Source Library" description="Loading captured sources...">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 py-6">
           {[1, 2, 3, 4, 5, 6].map((n) => (
             <div key={n} className="border border-border/15 dark:border-white/[0.02] rounded-xl p-6 space-y-4 animate-pulse bg-card">
@@ -204,7 +204,7 @@ export default function LibraryPage() {
 
   return (
     <PageContainer
-      title="Tweet Library"
+      title="Source Library"
       description="Manage your captured insights and raw research. Sync with the Sonara extension to harvest ideas."
       action={
         <div className="flex items-center gap-2">
@@ -247,7 +247,7 @@ export default function LibraryPage() {
 
           <div className="flex items-center gap-2.5 self-end md:self-auto shrink-0">
             {/* Advanced Filters Trigger */}
-            <TweetFilters filters={advancedFilters} setFilters={setAdvancedFilters} />
+            <SourceFilters filters={advancedFilters} setFilters={setAdvancedFilters} />
 
             {/* Sort Dropdown */}
             <DropdownMenu>
@@ -257,7 +257,7 @@ export default function LibraryPage() {
                   className="h-10 text-xs font-semibold px-3.5 border-border/25 bg-card hover:bg-accent/40 rounded-lg cursor-pointer flex items-center gap-1.5 focus-visible:ring-1 focus-visible:ring-primary/45"
                 >
                   <span className="text-muted-foreground/80">Sort:</span>
-                  <span className="text-foreground capitalize">{sortOrder === "likes" ? "Most Liked" : sortOrder === "retweets" ? "Most Retweeted" : sortOrder}</span>
+                  <span className="text-foreground capitalize">{sortOrder === "likes" ? "Most Liked" : sortOrder === "reposts" ? "Most Reposted" : sortOrder}</span>
                   <ChevronDown className="h-3.5 w-3.5 text-muted-foreground/60" />
                 </Button>
               </DropdownMenuTrigger>
@@ -271,8 +271,8 @@ export default function LibraryPage() {
                 <DropdownMenuItem onClick={() => setSortOrder("likes")} className="text-xs">
                   Most Liked
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setSortOrder("retweets")} className="text-xs">
-                  Most Retweeted
+                <DropdownMenuItem onClick={() => setSortOrder("reposts")} className="text-xs">
+                  Most Reposted
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -324,47 +324,47 @@ export default function LibraryPage() {
           ))}
           
           {/* Select All shortcut */}
-          {processedTweets.length > 0 && (
+          {processedSources.length > 0 && (
             <button
               onClick={handleSelectAllToggle}
               className="text-[11px] font-bold text-primary hover:text-primary/80 transition-colors ml-auto flex items-center gap-1 cursor-pointer"
             >
-              <Check className={`h-3.5 w-3.5 ${selectedIds.length === processedTweets.length ? "text-success" : ""}`} />
-              {selectedIds.length === processedTweets.length ? "Deselect All" : "Select All Available"}
+              <Check className={`h-3.5 w-3.5 ${selectedIds.length === processedSources.length ? "text-success" : ""}`} />
+              {selectedIds.length === processedSources.length ? "Deselect All" : "Select All Available"}
             </button>
           )}
         </div>
 
-        {/* Tweet Grid or List layout */}
-        {processedTweets.length === 0 ? (
+        {/* Source Grid or List layout */}
+        {processedSources.length === 0 ? (
           <div className="flex flex-col items-center justify-center border border-dashed border-border/60 rounded-2xl p-16 text-center bg-card shadow-xs">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-4 animate-bounce">
               <BookOpen className="h-6 w-6" />
             </div>
             <h3 className="text-lg font-bold text-foreground">No Insights Found</h3>
             <p className="text-sm text-muted-foreground max-w-sm mt-1 mb-6">
-              There are no captured tweets matching your current query search or filter state. Try clearing your settings or sync feeds.
+              There are no captured sources matching your current query search or filter state. Try clearing your settings or sync feeds.
             </p>
           </div>
         ) : viewMode === "grid" ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {processedTweets.map((tweet) => (
-              <TweetCard
-                key={tweet.id}
-                tweet={tweet}
-                isSelected={selectedIds.includes(tweet.id)}
-                onSelectToggle={() => handleSelectToggle(tweet.id)}
+            {processedSources.map((source) => (
+              <SourceCard
+                key={source.id}
+                source={source}
+                isSelected={selectedIds.includes(source.id)}
+                onSelectToggle={() => handleSelectToggle(source.id)}
               />
             ))}
           </div>
         ) : (
           <div className="flex flex-col gap-3.5">
-            {processedTweets.map((tweet) => (
-              <TweetListItem
-                key={tweet.id}
-                tweet={tweet}
-                isSelected={selectedIds.includes(tweet.id)}
-                onSelectToggle={() => handleSelectToggle(tweet.id)}
+            {processedSources.map((source) => (
+              <SourceListItem
+                key={source.id}
+                source={source}
+                isSelected={selectedIds.includes(source.id)}
+                onSelectToggle={() => handleSelectToggle(source.id)}
               />
             ))}
           </div>
@@ -418,7 +418,7 @@ export default function LibraryPage() {
                       <span className="truncate">{tag.name.toLowerCase()}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[9.5px] font-bold text-muted-foreground/70" title={`Used on ${tag.usageCount} ${tag.usageCount === 1 ? "tweet" : "tweets"}`}>
+                      <span className="text-[9.5px] font-bold text-muted-foreground/70" title={`Used on ${tag.usageCount} ${tag.usageCount === 1 ? "source" : "sources"}`}>
                         {tag.usageCount}
                       </span>
                       <button

@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type LogoProps = SVGProps<SVGSVGElement>;
@@ -46,4 +47,76 @@ export function SubstackLogo({ className, ...props }: LogoProps) {
       <path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z" />
     </svg>
   );
+}
+
+/** Human-readable name of a platform, for chrome text ("View on LinkedIn"). */
+const PLATFORM_LABELS: Record<string, string> = {
+  twitter: "X",
+  x: "X",
+  linkedin: "LinkedIn",
+  substack: "Substack",
+  threads: "Threads",
+  instagram: "Instagram",
+  facebook: "Facebook",
+};
+
+/** Brand colour per platform, so the mark stays recognisable at 10–14px. */
+const PLATFORM_COLORS: Record<string, string> = {
+  linkedin: "text-[#0a66c2]",
+  substack: "text-[#ff6719]",
+};
+
+/**
+ * Brand colour as a raw CSS value, for the places that can't take a class:
+ * chart segments, legend swatches, inline bars. X resolves to the theme
+ * foreground because its mark is black-on-light and white-on-dark.
+ */
+const PLATFORM_CHART_COLORS: Record<string, string> = {
+  twitter: "var(--foreground)",
+  linkedin: "#0a66c2",
+  substack: "#ff6719",
+  threads: "#000000",
+  instagram: "#e1306c",
+  facebook: "#1877f2",
+};
+
+function platformKey(platform?: string | null): string {
+  // Mirrors the server's `sourcePlatformSchema.default('twitter')`: a source
+  // with no platform id is a legacy Twitter capture.
+  return (platform ?? "").trim().toLowerCase() || "twitter";
+}
+
+export function platformLabel(platform?: string | null): string {
+  return PLATFORM_LABELS[platformKey(platform)] ?? "the web";
+}
+
+/** Brand colour of a platform as a CSS value (charts, bars, inline swatches). */
+export function platformColor(platform?: string | null): string {
+  return PLATFORM_CHART_COLORS[platformKey(platform)] ?? "var(--muted-foreground)";
+}
+
+export interface PlatformLogoProps extends LogoProps {
+  /** Platform id as stored on the source ("twitter", "linkedin", "substack" …). */
+  platform?: string | null;
+}
+
+/**
+ * The mark of the platform a source came from.
+ *
+ * Every source used to be rendered with the X glyph regardless of where it was
+ * captured, which made a LinkedIn post and a Substack post look identical. The
+ * `className` is applied LAST so a caller can override size and colour (the
+ * dashboard renders these small and muted inside metadata rows).
+ */
+export function PlatformLogo({ platform, className, ...props }: PlatformLogoProps) {
+  const key = platformKey(platform);
+  const classes = cn("h-4 w-4 shrink-0", PLATFORM_COLORS[key], className);
+
+  if (key === "linkedin") return <LinkedInLogo className={classes} {...props} />;
+  if (key === "substack") return <SubstackLogo className={classes} {...props} />;
+  if (key === "twitter" || key === "x") return <XLogo className={classes} {...props} />;
+
+  // Anything without a dedicated mark (threads, instagram, a plain web link …)
+  // still gets a truthful glyph instead of borrowing X's.
+  return <Globe className={cn("text-muted-foreground", classes)} aria-label={platformLabel(platform)} {...props} />;
 }

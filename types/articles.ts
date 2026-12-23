@@ -245,7 +245,7 @@ export interface RequestGenerationPayload {
   input: {
     title?: string;
     brief?: string;
-    tweetIds?: string[];
+    sourceIds?: string[];
     notes?: string;
     intent?: GenerationIntent;
     editorialPlan?: EditorialPlan;

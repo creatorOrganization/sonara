@@ -38,7 +38,7 @@ export interface GenerationProgress {
 export interface UseArticleGenerationOptions {
   projectId: string;
   collectionId: string;
-  tweetIds: string[];
+  sourceIds: string[];
   intent: GenerationIntent;
   brief?: string;
   /**
@@ -89,7 +89,7 @@ function sleep(ms: number): Promise<void> {
 export function useArticleGeneration({
   projectId,
   collectionId,
-  tweetIds,
+  sourceIds,
   intent,
   brief,
   initial,
@@ -179,7 +179,7 @@ export function useArticleGeneration({
         projectId,
         collectionId,
         promptVersion: ARTICLE_GENERATION_PROMPT_VERSION,
-        input: { editorialPlan, tweetIds, brief },
+        input: { editorialPlan, sourceIds, brief },
       });
       pendingRef.current = { id: draftReq.generation.id, step: "drafting", plan: editorialPlan };
       await pollGenerationUntilTerminal(
@@ -201,7 +201,7 @@ export function useArticleGeneration({
       pendingRef.current = null;
       return updated;
     },
-    [projectId, collectionId, tweetIds, brief, waitForMaterialize],
+    [projectId, collectionId, sourceIds, brief, waitForMaterialize],
   );
 
   const startPlanning = React.useCallback(async () => {
@@ -219,7 +219,7 @@ export function useArticleGeneration({
         projectId,
         collectionId,
         promptVersion: ARTICLE_PLAN_PROMPT_VERSION,
-        input: { intent, tweetIds, brief },
+        input: { intent, sourceIds, brief },
       });
       pendingRef.current = { id: planReq.generation.id, step: "planning" };
       const generation = await pollGenerationUntilTerminal(
@@ -246,7 +246,7 @@ export function useArticleGeneration({
       }
       setFailed(err instanceof Error ? err.message : "Article generation failed.");
     }
-  }, [ensureDraftRow, projectId, collectionId, intent, tweetIds, brief, setFailed, setTimedOut]);
+  }, [ensureDraftRow, projectId, collectionId, intent, sourceIds, brief, setFailed, setTimedOut]);
 
   const continueDraft = React.useCallback(
     async (editorialPlan: EditorialPlan) => {

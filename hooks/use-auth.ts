@@ -15,7 +15,7 @@ import type { AuthUser } from "@/types/auth";
 
 /**
  * Cache key for the session probe. Exported so non-redirecting consumers
- * (e.g. the live tweet poller) can read whether a session exists without
+ * (e.g. the live source poller) can read whether a session exists without
  * mounting the full `useAuth` hook and its side effects.
  */
 export const AUTH_QUERY_KEY = ["sonara", "auth", "me"] as const;

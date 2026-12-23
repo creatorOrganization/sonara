@@ -4,43 +4,43 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { toast } from "sonner";
 import { ApiError } from "@/services/api-client";
-import { TweetItem, CollectionItem, mockTweets, mockCollections } from "@/lib/mock-dashboard-data";
-import { mapApiTweetToItem } from "@/lib/tweet-mapper";
+import { SourceItem, CollectionItem, mockSources, mockCollections } from "@/lib/mock-dashboard-data";
+import { mapApiSourceToItem } from "@/lib/source-mapper";
 import { mapApiCollectionToItem } from "@/lib/collection-mapper";
-import * as TweetService from "@/services/tweets";
+import * as SourceService from "@/services/sources";
 import * as CollectionService from "@/services/collections";
 import * as TagService from "@/services/tags";
 import { queryKeys } from "@/services/query-factory";
 import { getQueryClient } from "@/lib/query-client";
 
-const LEGACY_TWEETS_KEY = "sonara_tweets";
+const LEGACY_SOURCES_KEY = "sonara_sources";
 const LEGACY_COLLECTIONS_KEY = "sonara_collections";
 
 export interface WorkspaceState {
-  tweets: TweetItem[];
+  sources: SourceItem[];
   collections: CollectionItem[];
   isLoading: boolean;
   hydrated: boolean;
   initialized: boolean;
 
-  // Tweet operations
-  toggleFavorite: (tweetId: string) => void;
-  toggleArchive: (tweetId: string) => void;
-  deleteTweet: (tweetId: string) => void;
-  addTweetTags: (tweetId: string, tags: string[]) => void;
-  removeTweetTag: (tweetId: string, tag: string) => void;
-  moveTweetToCollection: (tweetId: string, collectionId: string | null, collectionName?: string) => void;
+  // Source operations
+  toggleFavorite: (sourceId: string) => void;
+  toggleArchive: (sourceId: string) => void;
+  deleteSource: (sourceId: string) => void;
+  addSourceTags: (sourceId: string, tags: string[]) => void;
+  removeSourceTag: (sourceId: string, tag: string) => void;
+  moveSourceToCollection: (sourceId: string, collectionId: string | null, collectionName?: string) => void;
 
   // Bulk operations
-  bulkAddToCollection: (tweetIds: string[], collectionId: string | null, collectionName?: string) => void;
-  bulkApplyTags: (tweetIds: string[], tags: string[]) => void;
-  bulkRemoveTags: (tweetIds: string[], tags: string[]) => void;
-  bulkDeleteTweets: (tweetIds: string[]) => void;
-  bulkArchiveTweets: (tweetIds: string[]) => void;
+  bulkAddToCollection: (sourceIds: string[], collectionId: string | null, collectionName?: string) => void;
+  bulkApplyTags: (sourceIds: string[], tags: string[]) => void;
+  bulkRemoveTags: (sourceIds: string[], tags: string[]) => void;
+  bulkDeleteSources: (sourceIds: string[]) => void;
+  bulkArchiveSources: (sourceIds: string[]) => void;
 
   // Sync
-  refreshTweets: () => Promise<void>;
-  silentRefreshTweets: () => Promise<void>;
+  refreshSources: () => Promise<void>;
+  silentRefreshSources: () => Promise<void>;
 
   // Collection operations
   createCollection: (
@@ -52,7 +52,7 @@ export interface WorkspaceState {
   duplicateCollection: (collectionId: string) => void;
   deleteCollection: (collectionId: string) => void;
   updateCollection: (collectionId: string, updates: Partial<CollectionItem>) => void;
-  reorderTweets: (collectionId: string, orderedIds: string[]) => void;
+  reorderSources: (collectionId: string, orderedIds: string[]) => void;
 
   // Lifecycle
   initialize: () => Promise<void>;
@@ -66,7 +66,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 /**
  * Maps free-text tag names to their existing tag IDs. Tags must be created
  * first (via the "My Tags" manager) — unknown names are silently skipped so
- * applying a tag to a tweet never creates a tag.
+ * applying a tag to a source never creates a tag.
  */
 async function resolveTagIds(tagNames: string[]): Promise<string[]> {
   if (tagNames.length === 0) return [];
@@ -94,15 +94,15 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       /**
        * Post-mutation reconciliation.
        *
-       * Previously this invalidated `queryKeys.tweets.all()`, but no query was
+       * Previously this invalidated `queryKeys.sources.all()`, but no query was
        * ever registered under that key, so it was a no-op: after a favorite or
        * archive the optimistic value stood until the next full page load.
        * Now it refetches the store itself and invalidates collection queries
-       * (whose detail payloads embed tweets), so the optimistic write is
+       * (whose detail payloads embed sources), so the optimistic write is
        * confirmed against the server promptly.
        */
-      const invalidateTweets = () => {
-        void get().silentRefreshTweets();
+      const invalidateSources = () => {
+        void get().silentRefreshSources();
         getQueryClient().invalidateQueries({ queryKey: queryKeys.collections.all() });
       };
       const invalidateCollections = () =>
@@ -110,21 +110,21 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       const invalidateTags = () =>
         getQueryClient().invalidateQueries({ queryKey: queryKeys.tags.all() });
 
-      const loadServerTweets = async () => {
-        const [tweetResult, collectionResult] = await Promise.all([
-          TweetService.getTweets({ limit: 100 }),
+      const loadServerSources = async () => {
+        const [sourceResult, collectionResult] = await Promise.all([
+          SourceService.getSources({ limit: 100 }),
           CollectionService.getCollections({ limit: 100 }),
         ]);
         const nameById = new Map(collectionResult.items.map((c) => [c.publicId ?? c.id, c.name]));
-        const apiTweets = tweetResult.items.map((tweet) =>
-          mapApiTweetToItem(tweet, (id) => nameById.get(id))
+        const apiSources = sourceResult.items.map((source) =>
+          mapApiSourceToItem(source, (id) => nameById.get(id))
         );
         const apiCollections = collectionResult.items.map(mapApiCollectionToItem);
         // Collections must be synced too — otherwise the demo/mock fallback
         // created below stays on screen after a real (possibly empty) server
         // load, e.g. showing "The Naval Almanac" to a user with no collections.
-        set({ tweets: apiTweets, collections: apiCollections });
-        return apiTweets;
+        set({ sources: apiSources, collections: apiCollections });
+        return apiSources;
       };
 
       /**
@@ -133,23 +133,23 @@ export const useWorkspaceStore = create<WorkspaceState>()(
        *
        * `timeAgo` is deliberately excluded: it is derived from `Date.now()` on
        * every map, so it changes on literally every poll. Including it would
-       * make each tick look like a change and re-render every tweet row in the
+       * make each tick look like a change and re-render every source row in the
        * library forever, with no visible benefit.
        */
-      const hasVisibleTweetChange = (next: TweetItem[], current: TweetItem[]) => {
+      const hasVisibleSourceChange = (next: SourceItem[], current: SourceItem[]) => {
         if (next.length !== current.length) return true;
         const byId = new Map(current.map((t) => [t.id, t]));
-        return next.some((tweet) => {
-          const prev = byId.get(tweet.id);
+        return next.some((source) => {
+          const prev = byId.get(source.id);
           if (!prev) return true;
           return (
-            prev.isFavorite !== tweet.isFavorite ||
-            prev.isArchived !== tweet.isArchived ||
-            prev.collectionId !== tweet.collectionId ||
-            prev.content !== tweet.content ||
-            prev.capturedAt !== tweet.capturedAt ||
-            prev.tags.length !== tweet.tags.length ||
-            prev.tags.some((tag, i) => tag !== tweet.tags[i])
+            prev.isFavorite !== source.isFavorite ||
+            prev.isArchived !== source.isArchived ||
+            prev.collectionId !== source.collectionId ||
+            prev.content !== source.content ||
+            prev.capturedAt !== source.capturedAt ||
+            prev.tags.length !== source.tags.length ||
+            prev.tags.some((tag, i) => tag !== source.tags[i])
           );
         });
       };
@@ -159,25 +159,25 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         const byId = new Map(current.map((c) => [c.id, c]));
         return next.some((col) => {
           const prev = byId.get(col.id);
-          return !prev || prev.tweetsCount !== col.tweetsCount;
+          return !prev || prev.sourcesCount !== col.sourcesCount;
         });
       };
 
       /**
        * Apply an optimistic UI change, fire the API request, then roll back on
-       * failure. `optimistic` returns the next tweets+collections snapshot.
+       * failure. `optimistic` returns the next sources+collections snapshot.
        */
       const runOptimistic = (
-        optimistic: () => { nextTweets: TweetItem[]; nextCollections: CollectionItem[] },
+        optimistic: () => { nextSources: SourceItem[]; nextCollections: CollectionItem[] },
         request: () => Promise<unknown>,
         messages: { success?: string; error: string },
         invalidate: () => void
       ) => {
-        const prevTweets = get().tweets;
+        const prevSources = get().sources;
         const prevCollections = get().collections;
-        const { nextTweets, nextCollections } = optimistic();
+        const { nextSources, nextCollections } = optimistic();
 
-        set({ tweets: nextTweets, collections: nextCollections });
+        set({ sources: nextSources, collections: nextCollections });
 
         pendingMutations += 1;
         request()
@@ -186,7 +186,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             invalidate();
           })
           .catch((error: unknown) => {
-            set({ tweets: prevTweets, collections: prevCollections });
+            set({ sources: prevSources, collections: prevCollections });
             toast.error(getErrorMessage(error, messages.error));
           })
           .finally(() => {
@@ -195,98 +195,98 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       };
 
       return {
-        tweets: [],
+        sources: [],
         collections: [],
         isLoading: true,
         hydrated: false,
         initialized: false,
 
-        // ─── Tweet Actions ─────────────────────────────────────────────
-        toggleFavorite: (tweetId) => {
-          const { tweets, collections } = get();
-          const tweet = tweets.find((t) => t.id === tweetId);
-          if (!tweet) return;
-          const next = !tweet.isFavorite;
+        // ─── Source Actions ─────────────────────────────────────────────
+        toggleFavorite: (sourceId) => {
+          const { sources, collections } = get();
+          const source = sources.find((t) => t.id === sourceId);
+          if (!source) return;
+          const next = !source.isFavorite;
 
           runOptimistic(
             () => ({
-              nextTweets: tweets.map((t) => (t.id === tweetId ? { ...t, isFavorite: next } : t)),
+              nextSources: sources.map((t) => (t.id === sourceId ? { ...t, isFavorite: next } : t)),
               nextCollections: collections,
             }),
-            () => (next ? TweetService.favoriteTweet(tweetId) : TweetService.unfavoriteTweet(tweetId)),
+            () => (next ? SourceService.favoriteSource(sourceId) : SourceService.unfavoriteSource(sourceId)),
             { success: next ? "Added to favorites" : "Removed from favorites", error: "Couldn't update favorite" },
-            invalidateTweets
+            invalidateSources
           );
         },
 
-        toggleArchive: (tweetId) => {
-          const { tweets, collections } = get();
-          const tweet = tweets.find((t) => t.id === tweetId);
-          if (!tweet) return;
-          const next = !tweet.isArchived;
+        toggleArchive: (sourceId) => {
+          const { sources, collections } = get();
+          const source = sources.find((t) => t.id === sourceId);
+          if (!source) return;
+          const next = !source.isArchived;
 
           runOptimistic(
             () => ({
-              nextTweets: tweets.map((t) => (t.id === tweetId ? { ...t, isArchived: next } : t)),
+              nextSources: sources.map((t) => (t.id === sourceId ? { ...t, isArchived: next } : t)),
               nextCollections: collections,
             }),
-            () => (next ? TweetService.archiveTweet(tweetId) : TweetService.restoreTweet(tweetId)),
-            { success: next ? "Tweet archived" : "Tweet restored", error: "Couldn't update archive status" },
-            invalidateTweets
+            () => (next ? SourceService.archiveSource(sourceId) : SourceService.restoreSource(sourceId)),
+            { success: next ? "Source archived" : "Source restored", error: "Couldn't update archive status" },
+            invalidateSources
           );
         },
 
-        deleteTweet: (tweetId) => {
-          const { tweets, collections } = get();
-          const tweet = tweets.find((t) => t.id === tweetId);
-          if (!tweet) return;
+        deleteSource: (sourceId) => {
+          const { sources, collections } = get();
+          const source = sources.find((t) => t.id === sourceId);
+          if (!source) return;
 
           runOptimistic(
             () => {
-              const updatedTweets = tweets.filter((t) => t.id !== tweetId);
+              const updatedSources = sources.filter((t) => t.id !== sourceId);
               const updatedCollections = collections.map((col) =>
-                tweet.collectionId && (col.publicId ?? col.id) === tweet.collectionId
-                  ? { ...col, tweetsCount: Math.max(0, col.tweetsCount - 1) }
+                source.collectionId && (col.publicId ?? col.id) === source.collectionId
+                  ? { ...col, sourcesCount: Math.max(0, col.sourcesCount - 1) }
                   : col
               );
-              return { nextTweets: updatedTweets, nextCollections: updatedCollections };
+              return { nextSources: updatedSources, nextCollections: updatedCollections };
             },
-            () => TweetService.deleteTweet(tweetId),
-            { success: "Tweet deleted", error: "Couldn't delete tweet" },
+            () => SourceService.deleteSource(sourceId),
+            { success: "Source deleted", error: "Couldn't delete source" },
             () => {
-              invalidateTweets();
+              invalidateSources();
               invalidateCollections();
             }
           );
         },
 
-        addTweetTags: (tweetId, tagsToAdd) => {
-          const { tweets, collections } = get();
+        addSourceTags: (sourceId, tagsToAdd) => {
+          const { sources, collections } = get();
           runOptimistic(
             () => ({
-              nextTweets: tweets.map((t) =>
-                t.id === tweetId ? { ...t, tags: Array.from(new Set([...t.tags, ...tagsToAdd])) } : t
+              nextSources: sources.map((t) =>
+                t.id === sourceId ? { ...t, tags: Array.from(new Set([...t.tags, ...tagsToAdd])) } : t
               ),
               nextCollections: collections,
             }),
             async () => {
               const tagIds = await resolveTagIds(tagsToAdd);
-              if (tagIds.length > 0) await TweetService.assignTags(tweetId, { tagIds });
+              if (tagIds.length > 0) await SourceService.assignTags(sourceId, { tagIds });
             },
             { success: "Tags added", error: "Couldn't add tags" },
             () => {
-              invalidateTweets();
+              invalidateSources();
               invalidateTags();
             }
           );
         },
 
-        removeTweetTag: (tweetId, tagToRemove) => {
-          const { tweets, collections } = get();
+        removeSourceTag: (sourceId, tagToRemove) => {
+          const { sources, collections } = get();
           runOptimistic(
             () => ({
-              nextTweets: tweets.map((t) =>
-                t.id === tweetId ? { ...t, tags: t.tags.filter((tag) => tag !== tagToRemove) } : t
+              nextSources: sources.map((t) =>
+                t.id === sourceId ? { ...t, tags: t.tags.filter((tag) => tag !== tagToRemove) } : t
               ),
               nextCollections: collections,
             }),
@@ -295,47 +295,47 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               const tag = existing.items.find(
                 (item) => item.name.toLowerCase() === tagToRemove.toLowerCase()
               );
-              if (tag) await TweetService.removeTag(tweetId, tag.id);
+              if (tag) await SourceService.removeTag(sourceId, tag.id);
             },
             { success: "Tag removed", error: "Couldn't remove tag" },
             () => {
-              invalidateTweets();
+              invalidateSources();
               invalidateTags();
             }
           );
         },
 
-        moveTweetToCollection: (tweetId, collectionId, collectionName) => {
-          const { tweets, collections } = get();
-          const oldTweet = tweets.find((t) => t.id === tweetId);
-          if (!oldTweet) return;
+        moveSourceToCollection: (sourceId, collectionId, collectionName) => {
+          const { sources, collections } = get();
+          const oldSource = sources.find((t) => t.id === sourceId);
+          if (!oldSource) return;
 
-          const oldCollectionId = oldTweet.collectionId;
+          const oldCollectionId = oldSource.collectionId;
           const targetName = collectionId ? collectionName ?? "" : "Unorganized";
 
           runOptimistic(
             () => {
-              const updatedTweets = tweets.map((t) =>
-                t.id === tweetId ? { ...t, collectionId, collection: targetName } : t
+              const updatedSources = sources.map((t) =>
+                t.id === sourceId ? { ...t, collectionId, collection: targetName } : t
               );
 
               const updatedCollections = collections.map((col) => {
                 if (collectionId && (col.publicId ?? col.id) === collectionId && oldCollectionId !== collectionId) {
-                  return { ...col, tweetsCount: col.tweetsCount + 1 };
+                  return { ...col, sourcesCount: col.sourcesCount + 1 };
                 }
                 if (oldCollectionId && (col.publicId ?? col.id) === oldCollectionId && oldCollectionId !== collectionId) {
-                  return { ...col, tweetsCount: Math.max(0, col.tweetsCount - 1) };
+                  return { ...col, sourcesCount: Math.max(0, col.sourcesCount - 1) };
                 }
                 return col;
               });
 
-              return { nextTweets: updatedTweets, nextCollections: updatedCollections };
+              return { nextSources: updatedSources, nextCollections: updatedCollections };
             },
             () =>
               collectionId
-                ? TweetService.addCollections(tweetId, { collectionIds: [collectionId] })
+                ? SourceService.addCollections(sourceId, { collectionIds: [collectionId] })
                 : oldCollectionId
-                  ? TweetService.removeCollection(tweetId, oldCollectionId)
+                  ? SourceService.removeCollection(sourceId, oldCollectionId)
                   : Promise.resolve(),
             { success: collectionId ? "Added to collection" : "Removed from collection", error: "Couldn't update collection" },
             invalidateCollections
@@ -343,42 +343,42 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         },
 
         // ─── Bulk Actions ──────────────────────────────────────────────
-        bulkAddToCollection: (tweetIds, collectionId, collectionName) => {
-          const { tweets, collections } = get();
+        bulkAddToCollection: (sourceIds, collectionId, collectionName) => {
+          const { sources, collections } = get();
           const targetName = collectionId ? collectionName ?? "" : "Unorganized";
 
           runOptimistic(
             () => {
-              const updatedTweets = tweets.map((t) =>
-                tweetIds.includes(t.id) ? { ...t, collectionId, collection: targetName } : t
+              const updatedSources = sources.map((t) =>
+                sourceIds.includes(t.id) ? { ...t, collectionId, collection: targetName } : t
               );
 
               const updatedCollections = collections.map((col) => {
-                const addedCount = tweetIds.filter((id) => {
-                  const t = tweets.find((x) => x.id === id);
+                const addedCount = sourceIds.filter((id) => {
+                  const t = sources.find((x) => x.id === id);
                   return t && t.collectionId !== collectionId && collectionId === (col.publicId ?? col.id);
                 }).length;
-                const removedCount = tweetIds.filter((id) => {
-                  const t = tweets.find((x) => x.id === id);
+                const removedCount = sourceIds.filter((id) => {
+                  const t = sources.find((x) => x.id === id);
                   return t && t.collectionId === (col.publicId ?? col.id) && collectionId !== (col.publicId ?? col.id);
                 }).length;
                 if (addedCount > 0 || removedCount > 0) {
-                  return { ...col, tweetsCount: Math.max(0, col.tweetsCount + addedCount - removedCount) };
+                  return { ...col, sourcesCount: Math.max(0, col.sourcesCount + addedCount - removedCount) };
                 }
                 return col;
               });
 
-              return { nextTweets: updatedTweets, nextCollections: updatedCollections };
+              return { nextSources: updatedSources, nextCollections: updatedCollections };
             },
             async () => {
               if (collectionId) {
-                await TweetService.bulkAddCollections({ tweetIds, collectionIds: [collectionId] });
+                await SourceService.bulkAddCollections({ sourceIds, collectionIds: [collectionId] });
               } else {
                 const oldIds = Array.from(new Set(
-                  tweets.filter((t) => tweetIds.includes(t.id)).map((t) => t.collectionId).filter(Boolean) as string[]
+                  sources.filter((t) => sourceIds.includes(t.id)).map((t) => t.collectionId).filter(Boolean) as string[]
                 ));
                 if (oldIds.length > 0) {
-                  await TweetService.bulkRemoveCollections({ tweetIds, collectionIds: oldIds });
+                  await SourceService.bulkRemoveCollections({ sourceIds, collectionIds: oldIds });
                 }
               }
             },
@@ -387,33 +387,33 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           );
         },
 
-        bulkApplyTags: (tweetIds, tagsToAdd) => {
-          const { tweets, collections } = get();
+        bulkApplyTags: (sourceIds, tagsToAdd) => {
+          const { sources, collections } = get();
           runOptimistic(
             () => ({
-              nextTweets: tweets.map((t) =>
-                tweetIds.includes(t.id) ? { ...t, tags: Array.from(new Set([...t.tags, ...tagsToAdd])) } : t
+              nextSources: sources.map((t) =>
+                sourceIds.includes(t.id) ? { ...t, tags: Array.from(new Set([...t.tags, ...tagsToAdd])) } : t
               ),
               nextCollections: collections,
             }),
             async () => {
               const tagIds = await resolveTagIds(tagsToAdd);
-              if (tagIds.length > 0) await TweetService.bulkAssignTags({ tweetIds, tagIds });
+              if (tagIds.length > 0) await SourceService.bulkAssignTags({ sourceIds, tagIds });
             },
             { success: "Tags added", error: "Couldn't add tags" },
             () => {
-              invalidateTweets();
+              invalidateSources();
               invalidateTags();
             }
           );
         },
 
-        bulkRemoveTags: (tweetIds, tagsToRemove) => {
-          const { tweets, collections } = get();
+        bulkRemoveTags: (sourceIds, tagsToRemove) => {
+          const { sources, collections } = get();
           runOptimistic(
             () => ({
-              nextTweets: tweets.map((t) =>
-                tweetIds.includes(t.id) ? { ...t, tags: t.tags.filter((tag) => !tagsToRemove.includes(tag)) } : t
+              nextSources: sources.map((t) =>
+                sourceIds.includes(t.id) ? { ...t, tags: t.tags.filter((tag) => !tagsToRemove.includes(tag)) } : t
               ),
               nextCollections: collections,
             }),
@@ -423,59 +423,59 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 .filter((tag) => tagsToRemove.some((name) => name.toLowerCase() === tag.name.toLowerCase()))
                 .map((tag) => tag.id);
               if (tagIds.length > 0) {
-                await TweetService.bulkRemoveTags({ tweetIds, tagIds });
+                await SourceService.bulkRemoveTags({ sourceIds, tagIds });
               }
             },
             { success: "Tags removed", error: "Couldn't remove tags" },
             () => {
-              invalidateTweets();
+              invalidateSources();
               invalidateTags();
             }
           );
         },
 
-        bulkDeleteTweets: (tweetIds) => {
-          const { tweets, collections } = get();
+        bulkDeleteSources: (sourceIds) => {
+          const { sources, collections } = get();
           runOptimistic(
             () => {
-              const updatedTweets = tweets.filter((t) => !tweetIds.includes(t.id));
+              const updatedSources = sources.filter((t) => !sourceIds.includes(t.id));
               const updatedCollections = collections.map((col) => {
-                const deletedFromCol = tweets.filter(
-                  (t) => tweetIds.includes(t.id) && t.collectionId === (col.publicId ?? col.id)
+                const deletedFromCol = sources.filter(
+                  (t) => sourceIds.includes(t.id) && t.collectionId === (col.publicId ?? col.id)
                 ).length;
-                return { ...col, tweetsCount: Math.max(0, col.tweetsCount - deletedFromCol) };
+                return { ...col, sourcesCount: Math.max(0, col.sourcesCount - deletedFromCol) };
               });
-              return { nextTweets: updatedTweets, nextCollections: updatedCollections };
+              return { nextSources: updatedSources, nextCollections: updatedCollections };
             },
-            () => TweetService.bulkDelete({ tweetIds }),
-            { success: "Tweets deleted", error: "Couldn't delete tweets" },
+            () => SourceService.bulkDelete({ sourceIds }),
+            { success: "Sources deleted", error: "Couldn't delete sources" },
             () => {
-              invalidateTweets();
+              invalidateSources();
               invalidateCollections();
             }
           );
         },
 
-        bulkArchiveTweets: (tweetIds) => {
-          const { tweets, collections } = get();
+        bulkArchiveSources: (sourceIds) => {
+          const { sources, collections } = get();
           runOptimistic(
             () => ({
-              nextTweets: tweets.map((t) => (tweetIds.includes(t.id) ? { ...t, isArchived: true } : t)),
+              nextSources: sources.map((t) => (sourceIds.includes(t.id) ? { ...t, isArchived: true } : t)),
               nextCollections: collections,
             }),
-            () => TweetService.bulkArchive({ tweetIds }),
-            { success: "Tweets archived", error: "Couldn't archive tweets" },
-            invalidateTweets
+            () => SourceService.bulkArchive({ sourceIds }),
+            { success: "Sources archived", error: "Couldn't archive sources" },
+            invalidateSources
           );
         },
 
         // ─── Sync ───────────────────────────────────────────────────────
-        refreshTweets: async () => {
+        refreshSources: async () => {
           try {
-            await loadServerTweets();
-            toast.success("Tweet library synced");
+            await loadServerSources();
+            toast.success("Source library synced");
           } catch (error) {
-            toast.error(getErrorMessage(error, "Couldn't sync tweet library"));
+            toast.error(getErrorMessage(error, "Couldn't sync source library"));
           }
         },
 
@@ -483,32 +483,32 @@ export const useWorkspaceStore = create<WorkspaceState>()(
          * Background refresh used by the live poller. Never toasts, never
          * touches `isLoading`, and never writes when the server snapshot is
          * perceptually identical to what is already on screen — otherwise every
-         * 10s tick would replace all 100 tweet objects and re-render the whole
+         * 10s tick would replace all 100 source objects and re-render the whole
          * Library for no visible change.
          */
-        silentRefreshTweets: async () => {
+        silentRefreshSources: async () => {
           // An optimistic write is in flight; writing now would overwrite the
           // user's own action with pre-mutation state.
           if (pendingMutations > 0) return;
 
-          const [tweetResult, collectionResult] = await Promise.all([
-            TweetService.getTweets({ limit: 100 }),
+          const [sourceResult, collectionResult] = await Promise.all([
+            SourceService.getSources({ limit: 100 }),
             CollectionService.getCollections({ limit: 100 }),
           ]);
 
           const nameById = new Map(collectionResult.items.map((c) => [c.publicId ?? c.id, c.name]));
-          const apiTweets = tweetResult.items.map((tweet) =>
-            mapApiTweetToItem(tweet, (id) => nameById.get(id))
+          const apiSources = sourceResult.items.map((source) =>
+            mapApiSourceToItem(source, (id) => nameById.get(id))
           );
           const apiCollections = collectionResult.items.map(mapApiCollectionToItem);
 
           const current = get();
-          const tweetsChanged = hasVisibleTweetChange(apiTweets, current.tweets);
+          const sourcesChanged = hasVisibleSourceChange(apiSources, current.sources);
           const collectionsChanged = hasVisibleCollectionChange(apiCollections, current.collections);
-          if (!tweetsChanged && !collectionsChanged) return;
+          if (!sourcesChanged && !collectionsChanged) return;
 
           set({
-            ...(tweetsChanged ? { tweets: apiTweets } : {}),
+            ...(sourcesChanged ? { sources: apiSources } : {}),
             ...(collectionsChanged ? { collections: apiCollections } : {}),
           });
         },
@@ -527,7 +527,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             description,
             coverType,
             coverValue,
-            tweetsCount: 0,
+            sourcesCount: 0,
             updatedAt: "Created just now",
             updatedAtTime: new Date().toISOString(),
             createdAt: new Date().toISOString(),
@@ -535,7 +535,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             tags: [],
             authors: [],
             notes: `Notes for ${name}:\nStart organizing ideas here...`,
-            aiSummary: "AI Summary will appear here after tweets are curated.",
+            aiSummary: "AI Summary will appear here after sources are curated.",
             scriptOutline: "### Section 1: Intro\n- Introduction summary\n\n### Section 2: Discussion\n- Main details\n\n### Section 3: Summary\n- Conclusion",
             podcastSettings: {
               voice: "Serena - Natural & Warm",
@@ -552,7 +552,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         },
 
         duplicateCollection: (collectionId) => {
-          const { tweets, collections } = get();
+          const { sources, collections } = get();
           const original = collections.find((c) => c.id === collectionId);
           if (!original) return;
 
@@ -567,24 +567,24 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             generationHistory: [],
           };
 
-          const originalTweets = tweets.filter((t) => t.collectionId === collectionId);
-          const duplicatedTweets = originalTweets.map((t) => ({
+          const originalSources = sources.filter((t) => t.collectionId === collectionId);
+          const duplicatedSources = originalSources.map((t) => ({
             ...t,
-            id: `tweet-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            id: `source-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
             collectionId: newId,
             collection: duplicate.name,
           }));
 
-          set({ tweets: [...tweets, ...duplicatedTweets], collections: [duplicate, ...collections] });
+          set({ sources: [...sources, ...duplicatedSources], collections: [duplicate, ...collections] });
         },
 
         deleteCollection: (collectionId) => {
-          const { tweets, collections } = get();
+          const { sources, collections } = get();
           const updatedCollections = collections.filter((c) => c.id !== collectionId);
-          const updatedTweets = tweets.map((t) =>
+          const updatedSources = sources.map((t) =>
             t.collectionId === collectionId ? { ...t, collectionId: null, collection: "Unorganized" } : t
           );
-          set({ tweets: updatedTweets, collections: updatedCollections });
+          set({ sources: updatedSources, collections: updatedCollections });
         },
 
         updateCollection: (collectionId, updates) => {
@@ -602,14 +602,14 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           set({ collections: updated });
         },
 
-        reorderTweets: (collectionId, orderedIds) => {
-          const { tweets, collections } = get();
-          const otherTweets = tweets.filter((t) => t.collectionId !== collectionId);
-          const collectionTweets = tweets.filter((t) => t.collectionId === collectionId);
-          const sortedCollectionTweets = [...collectionTweets].sort(
+        reorderSources: (collectionId, orderedIds) => {
+          const { sources, collections } = get();
+          const otherSources = sources.filter((t) => t.collectionId !== collectionId);
+          const collectionSources = sources.filter((t) => t.collectionId === collectionId);
+          const sortedCollectionSources = [...collectionSources].sort(
             (a, b) => orderedIds.indexOf(a.id) - orderedIds.indexOf(b.id)
           );
-          set({ tweets: [...otherTweets, ...sortedCollectionTweets], collections });
+          set({ sources: [...otherSources, ...sortedCollectionSources], collections });
         },
 
         // ─── Lifecycle ──────────────────────────────────────────────────
@@ -618,30 +618,30 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           set({ initialized: true, isLoading: true });
 
           // Seed from the legacy pre-Zustand keys once, or fall back to mocks.
-          if (get().tweets.length === 0 && get().collections.length === 0) {
+          if (get().sources.length === 0 && get().collections.length === 0) {
             try {
-              const storedTweets =
-                typeof window !== "undefined" ? localStorage.getItem(LEGACY_TWEETS_KEY) : null;
+              const storedSources =
+                typeof window !== "undefined" ? localStorage.getItem(LEGACY_SOURCES_KEY) : null;
               const storedCollections =
                 typeof window !== "undefined" ? localStorage.getItem(LEGACY_COLLECTIONS_KEY) : null;
 
               set({
-                tweets: storedTweets ? JSON.parse(storedTweets) : mockTweets,
+                sources: storedSources ? JSON.parse(storedSources) : mockSources,
                 collections: storedCollections ? JSON.parse(storedCollections) : mockCollections,
               });
 
               if (typeof window !== "undefined") {
-                localStorage.removeItem(LEGACY_TWEETS_KEY);
+                localStorage.removeItem(LEGACY_SOURCES_KEY);
                 localStorage.removeItem(LEGACY_COLLECTIONS_KEY);
               }
             } catch (e) {
               console.error("Failed to load workspace cache:", e);
-              set({ tweets: mockTweets, collections: mockCollections });
+              set({ sources: mockSources, collections: mockCollections });
             }
           }
 
           try {
-            await loadServerTweets();
+            await loadServerSources();
           } catch {
             // Unauthenticated or offline: keep the cached snapshot.
           } finally {
@@ -656,7 +656,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       storage: createJSONStorage(() =>
         typeof window !== "undefined" ? window.localStorage : (undefined as unknown as Storage)
       ),
-      partialize: (state) => ({ tweets: state.tweets, collections: state.collections }),
+      partialize: (state) => ({ sources: state.sources, collections: state.collections }),
       onRehydrateStorage: () => () => {
         useWorkspaceStore.setState({ hydrated: true });
       },

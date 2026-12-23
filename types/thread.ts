@@ -4,14 +4,14 @@ export interface ThreadPost {
   order: number;
   content: string; // plain text content for the post
   characterCount: number;
-  sourceTweetIds: string[]; // referenced source tweets
+  sourceIds: string[]; // referenced source sources
 }
 
 export interface ThreadDocument {
   posts: ThreadPost[];
 }
 
-export const MAX_TWEET_CHARS = 280;
+export const MAX_SOURCE_CHARS = 280;
 
 export function createPost(order: number): ThreadPost {
   return {
@@ -19,6 +19,6 @@ export function createPost(order: number): ThreadPost {
     order,
     content: "",
     characterCount: 0,
-    sourceTweetIds: [],
+    sourceIds: [],
   };
 }

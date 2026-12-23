@@ -19,7 +19,7 @@ const SORT_OPTIONS: { value: SortOrder; label: string }[] = [
   { value: "recent", label: "Most Recent" },
   { value: "oldest", label: "Oldest First" },
   { value: "most-liked", label: "Most Liked" },
-  { value: "most-retweeted", label: "Most Retweeted" },
+  { value: "most-reposted", label: "Most Reposted" },
 ];
 
 interface CollectionItemFiltersProps {

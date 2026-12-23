@@ -10,7 +10,7 @@
  *   - `<h3>`..`<h6>` -> heading block
  *   - `<p>` -> paragraph, `<blockquote>` -> quote, `<ul>/<ol>` -> list
  *   - `<pre><code>` -> code, `<hr>` -> divider, `<p class="callout">` -> callout
- *   - `span[data-type="source-reference"]` attaches its tweet ids to the
+ *   - `span[data-type="source-reference"]` attaches its source ids to the
  *     PRECEDING block's `sourceIds` (provenance preserved).
  *
  * `subjectLine` + `previewText` have NO HTML projection — they are preserved
@@ -80,7 +80,7 @@ function computeWordCount(draft: Pick<NewsletterDraft, "title" | "subjectLine" |
 function sourceRefHtml(block: ArticleBlock): string {
   const ids = block.sourceIds?.length ? block.sourceIds : block.sourceId ? [block.sourceId] : [];
   if (ids.length === 0) return "";
-  return `<span data-type="source-reference" data-tweet-ids="${ids.join(",")}" data-count="${ids.length}"></span>`;
+  return `<span data-type="source-reference" data-source-ids="${ids.join(",")}" data-count="${ids.length}"></span>`;
 }
 
 /** Emit a block's stored rich HTML when authored, else rebuild plain text. */
@@ -117,7 +117,7 @@ function blockToHtml(block: ArticleBlock): string {
 
 /**
  * Convert the canonical draft to an HTML projection for the Tiptap editor.
- * Inline source-reference spans carry provenance (tweet ids + count).
+ * Inline source-reference spans carry provenance (source ids + count).
  */
 export function newsletterToHtml(draft: NewsletterDraft): string {
   const parts: string[] = [];
@@ -151,7 +151,7 @@ function elementToNode(el: Element): ParsedNode | null {
   const sourceIds: string[] = [];
   const sourceRef = el.querySelector(SOURCE_REF_TAG);
   if (sourceRef) {
-    const ids = sourceRef.getAttribute("data-tweet-ids");
+    const ids = sourceRef.getAttribute("data-source-ids");
     if (ids) {
       for (const id of ids.split(",").map((s) => s.trim()).filter(Boolean)) {
         sourceIds.push(id);
@@ -176,7 +176,7 @@ function elementToNode(el: Element): ParsedNode | null {
     case "h6": {
       const sourceRefLocal = el.querySelector(SOURCE_REF_TAG);
       const ids = sourceRefLocal
-        ? (sourceRefLocal.getAttribute("data-tweet-ids") ?? "").split(",").filter(Boolean)
+        ? (sourceRefLocal.getAttribute("data-source-ids") ?? "").split(",").filter(Boolean)
         : [];
       return { kind: "heading", text: el.textContent ?? "", level: Number(tag.slice(1)), sourceIds: ids, html };
     }

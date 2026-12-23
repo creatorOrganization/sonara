@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -86,7 +86,7 @@ type StudioConfigFormValues = z.infer<typeof studioConfigSchema>;
 export interface PodcastStudioConfigProps {
   project: Project;
   collection?: Collection;
-  tweets: Tweet[];
+  sources: Source[];
   /** Current config snapshot (from a prior run) to pre-fill the form. */
   initialConfig?: PodcastStudioConfig | null;
   onGenerate: (config: PodcastStudioConfig, title?: string) => void;
@@ -130,7 +130,7 @@ function labelForStep(index: number, total: number): string {
 export function PodcastStudioConfig({
   project,
   collection,
-  tweets,
+  sources,
   initialConfig,
   onGenerate,
 }: PodcastStudioConfigProps) {
@@ -737,7 +737,7 @@ export function PodcastStudioConfig({
                       {collection?.name || project.name}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {tweets.length} items &bull; all sources feed the episode
+                      {sources.length} items &bull; all sources feed the episode
                     </p>
                   </div>
                 </div>
@@ -764,7 +764,7 @@ export function PodcastStudioConfig({
                   </Button>
                   <Button
                     type="submit"
-                    disabled={!collection || tweets.length === 0}
+                    disabled={!collection || sources.length === 0}
                     className="flex-1 h-10 font-semibold text-xs bg-primary text-primary-foreground hover:bg-primary/95 rounded-lg cursor-pointer flex items-center gap-1.5 shadow-sm shadow-primary/20"
                   >
                     <Sparkles className="h-3.5 w-3.5 fill-current" />

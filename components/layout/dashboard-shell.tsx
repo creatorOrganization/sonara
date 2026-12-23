@@ -64,7 +64,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
   const mainNavItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Projects", href: "/dashboard/projects", icon: Folder },
-    { name: "Tweet Library", href: "/dashboard/library", icon: BookOpen },
+    { name: "Source Library", href: "/dashboard/library", icon: BookOpen },
     { name: "Collections", href: "/dashboard/collections", icon: Library },
   ];
 
@@ -134,7 +134,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
     const mapping: Record<string, string> = {
       dashboard: "Dashboard",
       projects: "Projects",
-      library: "Tweet Library",
+      library: "Source Library",
       collections: "Collections",
       studio: "AI Studio",
       published: "Published",

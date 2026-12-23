@@ -1,9 +1,9 @@
 /**
  * Shared citation resolution — the read-mode preview and the export pipeline
- * both list the tweets referenced by a draft, so resolving them lives here.
+ * both list the sources referenced by a draft, so resolving them lives here.
  */
 import type { ArticleDraft } from "@/types/articles";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 
 export interface Citation {
   id: string;
@@ -12,8 +12,8 @@ export interface Citation {
   url: string | null;
 }
 
-/** Resolve every source reference in the draft against the collection's tweets. */
-export function resolveCitations(draft: ArticleDraft, tweets: Tweet[]): Citation[] {
+/** Resolve every source reference in the draft against the collection's sources. */
+export function resolveCitations(draft: ArticleDraft, sources: Source[]): Citation[] {
   const ids = new Set<string>();
   for (const section of draft.sections) {
     for (const block of section.blocks) {
@@ -22,23 +22,23 @@ export function resolveCitations(draft: ArticleDraft, tweets: Tweet[]): Citation
     }
   }
 
-  const byId = new Map<string, Tweet>();
-  const byPublicId = new Map<string, Tweet>();
-  for (const tweet of tweets) {
-    byId.set(tweet.id, tweet);
-    byPublicId.set(tweet.publicId, tweet);
+  const byId = new Map<string, Source>();
+  const byPublicId = new Map<string, Source>();
+  for (const source of sources) {
+    byId.set(source.id, source);
+    byPublicId.set(source.publicId, source);
   }
 
   const citations: Citation[] = [];
   let ordinal = 1;
   for (const id of ids) {
-    const tweet = byId.get(id) ?? byPublicId.get(id);
-    if (!tweet) continue;
+    const source = byId.get(id) ?? byPublicId.get(id);
+    if (!source) continue;
     citations.push({
       id: String(ordinal++),
-      title: tweet.authorName,
-      source: `@${tweet.authorHandle} — ${tweet.text}`,
-      url: tweet.sourceUrl || null,
+      title: source.authorName ?? source.authorHandle ?? "Source",
+      source: `@${source.authorHandle ?? ""} — ${source.text}`,
+      url: source.sourceUrl || null,
     });
   }
   return citations;

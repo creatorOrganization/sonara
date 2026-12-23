@@ -1,26 +1,27 @@
-export interface TweetTagRef {
+export interface SourceTagRef {
   id: string;
   name: string;
 }
 
 /**
- * A saved tweet as returned by `GET /api/tweets`. List responses carry the
+ * A saved source as returned by `GET /api/sources`. List responses carry the
  * user's tags and collection memberships so filters/pills render without extra
  * round-trips.
  */
-export interface Tweet {
+export interface Source {
   id: string;
   publicId: string;
   userId: string;
-  tweetId: string;
+  platform: string;
+  externalId: string | null;
   text: string;
-  authorHandle: string;
-  authorName: string;
+  authorHandle: string | null;
+  authorName: string | null;
   authorAvatarUrl: string | null;
-  sourceUrl: string;
+  sourceUrl: string | null;
   mediaUrls: string[];
   metricsLikes: number;
-  metricsRetweets: number;
+  metricsReposts: number;
   metricsReplies: number;
   isThread: boolean;
   isFavorite: boolean;
@@ -29,17 +30,17 @@ export interface Tweet {
   rawMetadata: Record<string, unknown> | null;
   createdAt: string;
   savedAt: string;
-  tags: TweetTagRef[];
+  tags: SourceTagRef[];
   collectionIds: string[];
 }
 
-/** `GET /api/tweets/:id` nests tag names and collection refs. */
-export interface TweetDetail extends Omit<Tweet, "tags" | "collectionIds"> {
+/** `GET /api/sources/:id` nests tag names and collection refs. */
+export interface SourceDetail extends Omit<Source, "tags" | "collectionIds"> {
   tags: string[];
   collections: { id: string; name: string }[];
 }
 
-export interface TweetListParams {
+export interface SourceListParams {
   search?: string;
   favorite?: boolean;
   archived?: boolean;
@@ -51,8 +52,8 @@ export interface TweetListParams {
   limit?: number;
 }
 
-export interface TweetListResult {
-  items: Tweet[];
+export interface SourceListResult {
+  items: Source[];
   pagination: {
     page?: number;
     limit: number;
@@ -64,22 +65,22 @@ export interface TweetListResult {
   };
 }
 
-export interface TweetIdsPayload {
-  tweetIds: string[];
+export interface SourceIdsPayload {
+  sourceIds: string[];
 }
 
-export interface TweetTagIdsPayload {
+export interface SourceTagIdsPayload {
   tagIds: string[];
 }
 
-export interface TweetCollectionIdsPayload {
+export interface SourceCollectionIdsPayload {
   collectionIds: string[];
 }
 
-export interface BulkTagLinkPayload extends TweetIdsPayload {
+export interface BulkTagLinkPayload extends SourceIdsPayload {
   tagIds: string[];
 }
 
-export interface BulkCollectionLinkPayload extends TweetIdsPayload {
+export interface BulkCollectionLinkPayload extends SourceIdsPayload {
   collectionIds: string[];
 }

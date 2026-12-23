@@ -22,10 +22,10 @@ export const queryKeys = {
     list: (filters: object) => [...queryKeys.media.all(), "list", filters] as const,
     detail: (id: string) => [...queryKeys.media.all(), "detail", id] as const,
   },
-  tweets: {
-    all: () => [...queryKeys.all, "tweets"] as const,
-    list: (filters: object) => [...queryKeys.tweets.all(), "list", filters] as const,
-    detail: (id: string) => [...queryKeys.tweets.all(), "detail", id] as const,
+  sources: {
+    all: () => [...queryKeys.all, "sources"] as const,
+    list: (filters: object) => [...queryKeys.sources.all(), "list", filters] as const,
+    detail: (id: string) => [...queryKeys.sources.all(), "detail", id] as const,
   },
   tags: {
     all: () => [...queryKeys.all, "tags"] as const,

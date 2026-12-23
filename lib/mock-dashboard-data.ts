@@ -1,8 +1,12 @@
-export interface TweetItem {
+export interface SourceItem {
   id: string;
   name: string;
   handle: string;
   avatarUrl?: string;
+  /** Platform the source was captured from ("twitter" | "linkedin" | "substack" …). */
+  platform?: string;
+  /** Canonical permalink of the original post, when the capture carried one. */
+  sourceUrl?: string | null;
   content: string;
   collection: string; // for backward compatibility
   collectionId?: string | null; // link to CollectionItem
@@ -12,7 +16,7 @@ export interface TweetItem {
   isFavorite: boolean;
   isArchived: boolean;
   likesCount: number;
-  retweetsCount: number;
+  repostsCount: number;
   mediaType: "image" | "video" | "thread" | "text";
   mediaUrls?: string[];
 }
@@ -24,7 +28,7 @@ export interface CollectionItem {
   description: string;
   coverType: "pattern" | "avatars" | "artwork" | "media";
   coverValue: string; // Presets or styling names e.g., "gradient-indigo", "pattern-dots"
-  tweetsCount: number;
+  sourcesCount: number;
   updatedAt: string; // formatted time description
   updatedAtTime: string; // ISO date string
   createdAt: string; // ISO date string
@@ -70,7 +74,7 @@ export interface ProjectItem {
   publicId?: string;
   tag: "IN REVIEW" | "READY" | "PLANNING";
   title: string;
-  tweetsCount: number;
+  sourcesCount: number;
   durationEst: string;
   stageName: string;
   progress: number;
@@ -85,7 +89,7 @@ export interface CollectionProjectItem extends ProjectItem {
 }
 
 export interface AnalyticsStats {
-  tweetsCollected: {
+  sourcesCollected: {
     total: number;
     todayChange: number;
     trendPercentage: number;
@@ -104,15 +108,19 @@ export interface AnalyticsStats {
     runningCount: number;
     progress: number;
   };
-  podcastProjects: {
+  /**
+   * Capture counts per platform, leader first. Replaces the old podcast-project
+   * counter — the dashboard now answers "where does my library come from?"
+   * instead of "how many podcasts are mid-flight?".
+   */
+  sourceBreakdown: {
     total: number;
-    drafts: number;
-    ready: number;
+    platforms: { platform: string; count: number }[];
   };
 }
 
 export const mockAnalyticsStats: AnalyticsStats = {
-  tweetsCollected: {
+  sourcesCollected: {
     total: 4289,
     todayChange: 42,
     trendPercentage: 12,
@@ -131,10 +139,14 @@ export const mockAnalyticsStats: AnalyticsStats = {
     runningCount: 1,
     progress: 70,
   },
-  podcastProjects: {
-    total: 42,
-    drafts: 5,
-    ready: 2,
+  sourceBreakdown: {
+    total: 4289,
+    platforms: [
+      { platform: "twitter", count: 2814 },
+      { platform: "linkedin", count: 912 },
+      { platform: "substack", count: 389 },
+      { platform: "web", count: 174 },
+    ],
   },
 };
 
@@ -143,7 +155,7 @@ export const mockProjectItems: ProjectItem[] = [
     id: "proj-1",
     tag: "IN REVIEW",
     title: "The Naval Almanac Vol 2",
-    tweetsCount: 124,
+    sourcesCount: 124,
     durationEst: "45m audio est.",
     stageName: "Scripting",
     progress: 65,
@@ -153,7 +165,7 @@ export const mockProjectItems: ProjectItem[] = [
     id: "proj-2",
     tag: "READY",
     title: "PG Essays on Startups",
-    tweetsCount: 45,
+    sourcesCount: 45,
     durationEst: "15m audio est.",
     stageName: "Review Audio",
     progress: 100,
@@ -163,7 +175,7 @@ export const mockProjectItems: ProjectItem[] = [
     id: "proj-3",
     tag: "PLANNING",
     title: "AI Trends 2024",
-    tweetsCount: 12,
+    sourcesCount: 12,
     durationEst: "5m audio est.",
     stageName: "Gathering content",
     progress: 15,
@@ -176,7 +188,7 @@ export const mockCollectionProjects: CollectionProjectItem[] = [
     id: "proj-1",
     tag: "IN REVIEW",
     title: "The Naval Almanac Vol 2",
-    tweetsCount: 124,
+    sourcesCount: 124,
     durationEst: "45m audio est.",
     stageName: "Scripting",
     progress: 65,
@@ -189,7 +201,7 @@ export const mockCollectionProjects: CollectionProjectItem[] = [
     id: "proj-2",
     tag: "READY",
     title: "Naval Wisdom Brief",
-    tweetsCount: 45,
+    sourcesCount: 45,
     durationEst: "15m read est.",
     stageName: "Review",
     progress: 100,
@@ -202,7 +214,7 @@ export const mockCollectionProjects: CollectionProjectItem[] = [
     id: "proj-3",
     tag: "PLANNING",
     title: "AI Trends 2024",
-    tweetsCount: 12,
+    sourcesCount: 12,
     durationEst: "5m audio est.",
     stageName: "Gathering content",
     progress: 15,
@@ -220,7 +232,7 @@ export const mockCollections: CollectionItem[] = [
     description: "A comprehensive compilation of Naval Ravikant's thoughts on wealth, happiness, and leverage in the modern era.",
     coverType: "pattern",
     coverValue: "gradient-indigo",
-    tweetsCount: 4,
+    sourcesCount: 4,
     updatedAt: "Updated 2h ago",
     updatedAtTime: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
     createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -262,7 +274,7 @@ export const mockCollections: CollectionItem[] = [
     description: "Exploring recent breakthroughs in generative AI applied to diagnostics, surgery, drug discovery, and clinical paperwork.",
     coverType: "avatars",
     coverValue: "indigo-violet",
-    tweetsCount: 3,
+    sourcesCount: 3,
     updatedAt: "Updated 1d ago",
     updatedAtTime: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
     createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
@@ -270,7 +282,7 @@ export const mockCollections: CollectionItem[] = [
     tags: ["BIOTECH", "AI RESEARCH", "HEALTHCARE"],
     authors: ["Sarah Jenkins", "MarkAI", "Alex Chen"],
     notes: "Notes for AI in Healthcare:\n- Focus on actual FDA approvals.\n- Mention LLM integration in EHR (Electronic Health Records).\n- Talk about AlphaFold 3 and molecular structure generation.",
-    aiSummary: "Generative AI is shifting from administrative tasks (like dictation summarization) to core medical research and diagnostics. This workspace gathers tweets reflecting deep tech integrations in hospital operating rooms and predictive biology pipelines.",
+    aiSummary: "Generative AI is shifting from administrative tasks (like dictation summarization) to core medical research and diagnostics. This workspace gathers sources reflecting deep tech integrations in hospital operating rooms and predictive biology pipelines.",
     scriptOutline: "### Section 1: Administrative Revolution\n- Dictation, paperwork automation, reducing clinician burnout.\n\n### Section 2: Clinical Decision Support\n- AI in imaging diagnostics: oncology, radiology.\n- AI as an assistant to surgeons.\n\n### Section 3: Drug Discovery & AlphaFold\n- Accelerating molecular design from years to days.",
     podcastSettings: {
       voice: "Marcus - Corporate & Clear",
@@ -287,7 +299,7 @@ export const mockCollections: CollectionItem[] = [
     description: "Indie hacker perspectives on building profitable micro-SaaS projects with zero venture backing and extreme focus on capital efficiency.",
     coverType: "artwork",
     coverValue: "emerald-teal",
-    tweetsCount: 3,
+    sourcesCount: 3,
     updatedAt: "Updated 3d ago",
     updatedAtTime: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
     createdAt: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString(),
@@ -320,7 +332,7 @@ export const mockCollections: CollectionItem[] = [
     description: "Trends in semantic tokens, dark mode implementation, and fluid typography, matching token names directly to CSS variables.",
     coverType: "media",
     coverValue: "rose-purple",
-    tweetsCount: 2,
+    sourcesCount: 2,
     updatedAt: "Updated 1w ago",
     updatedAtTime: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
     createdAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(),
@@ -350,9 +362,9 @@ export const mockCollections: CollectionItem[] = [
   },
 ];
 
-export const mockTweets: TweetItem[] = [
+export const mockSources: SourceItem[] = [
   {
-    id: "tweet-1",
+    id: "source-1",
     name: "Alex Chen",
     handle: "alexc_dev",
     avatarUrl: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80",
@@ -365,11 +377,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: false,
     isArchived: false,
     likesCount: 156,
-    retweetsCount: 32,
+    repostsCount: 32,
     mediaType: "text",
   },
   {
-    id: "tweet-2",
+    id: "source-2",
     name: "Sarah Jenkins",
     handle: "sarahjdesign",
     avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80",
@@ -382,14 +394,14 @@ export const mockTweets: TweetItem[] = [
     isFavorite: false,
     isArchived: false,
     likesCount: 342,
-    retweetsCount: 84,
+    repostsCount: 84,
     mediaType: "image",
     mediaUrls: [
       "https://images.unsplash.com/photo-1541462608143-67571c6738dd?w=600&auto=format&fit=crop&q=80",
     ],
   },
   {
-    id: "tweet-3",
+    id: "source-3",
     name: "MarkAI",
     handle: "mark_ai_news",
     avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
@@ -402,11 +414,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: true,
     isArchived: false,
     likesCount: 1205,
-    retweetsCount: 290,
+    repostsCount: 290,
     mediaType: "text",
   },
   {
-    id: "tweet-4",
+    id: "source-4",
     name: "Paul Graham",
     handle: "paulg",
     avatarUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80",
@@ -419,11 +431,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: true,
     isArchived: false,
     likesCount: 5210,
-    retweetsCount: 1420,
+    repostsCount: 1420,
     mediaType: "text",
   },
   {
-    id: "tweet-5",
+    id: "source-5",
     name: "Naval Ravikant",
     handle: "naval",
     avatarUrl: "https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=100&auto=format&fit=crop&q=80",
@@ -436,11 +448,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: true,
     isArchived: false,
     likesCount: 9840,
-    retweetsCount: 2310,
+    repostsCount: 2310,
     mediaType: "text",
   },
   {
-    id: "tweet-6",
+    id: "source-6",
     name: "Naval Ravikant",
     handle: "naval",
     avatarUrl: "https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=100&auto=format&fit=crop&q=80",
@@ -453,11 +465,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: false,
     isArchived: false,
     likesCount: 4210,
-    retweetsCount: 940,
+    repostsCount: 940,
     mediaType: "text",
   },
   {
-    id: "tweet-7",
+    id: "source-7",
     name: "Paul Graham",
     handle: "paulg",
     avatarUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80",
@@ -470,11 +482,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: false,
     isArchived: false,
     likesCount: 3105,
-    retweetsCount: 780,
+    repostsCount: 780,
     mediaType: "text",
   },
   {
-    id: "tweet-8",
+    id: "source-8",
     name: "Naval Ravikant",
     handle: "naval",
     avatarUrl: "https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=100&auto=format&fit=crop&q=80",
@@ -487,11 +499,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: false,
     isArchived: false,
     likesCount: 11200,
-    retweetsCount: 3200,
+    repostsCount: 3200,
     mediaType: "text",
   },
   {
-    id: "tweet-9",
+    id: "source-9",
     name: "Naval Ravikant",
     handle: "naval",
     avatarUrl: "https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=100&auto=format&fit=crop&q=80",
@@ -504,11 +516,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: true,
     isArchived: false,
     likesCount: 8900,
-    retweetsCount: 2200,
+    repostsCount: 2200,
     mediaType: "text",
   },
   {
-    id: "tweet-10",
+    id: "source-10",
     name: "Sarah Jenkins",
     handle: "sarahjdesign",
     avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80",
@@ -521,11 +533,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: false,
     isArchived: false,
     likesCount: 875,
-    retweetsCount: 120,
+    repostsCount: 120,
     mediaType: "text",
   },
   {
-    id: "tweet-11",
+    id: "source-11",
     name: "MarkAI",
     handle: "mark_ai_news",
     avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
@@ -538,11 +550,11 @@ export const mockTweets: TweetItem[] = [
     isFavorite: false,
     isArchived: false,
     likesCount: 654,
-    retweetsCount: 145,
+    repostsCount: 145,
     mediaType: "text",
   },
   {
-    id: "tweet-12",
+    id: "source-12",
     name: "MarkAI",
     handle: "mark_ai_news",
     avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80",
@@ -555,7 +567,7 @@ export const mockTweets: TweetItem[] = [
     isFavorite: false,
     isArchived: false,
     likesCount: 432,
-    retweetsCount: 88,
+    repostsCount: 88,
     mediaType: "text",
   },
 ];

@@ -40,24 +40,24 @@ export const defaultFilters: FilterState = {
   author: "all",
 };
 
-interface TweetFiltersProps {
+interface SourceFiltersProps {
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
 }
 
-export function TweetFilters({ filters, setFilters }: TweetFiltersProps) {
-  const { tweets } = useWorkspaceStore();
+export function SourceFilters({ filters, setFilters }: SourceFiltersProps) {
+  const { sources } = useWorkspaceStore();
   const { data: collectionsData } = useCollections({ limit: 100 });
   const collections = collectionsData?.items ?? [];
 
   // Deduplicate authors in the library
   const authors = React.useMemo(() => {
     const unique = new Set<string>();
-    tweets.forEach((t) => {
+    sources.forEach((t) => {
       if (t.name) unique.add(t.name);
     });
     return Array.from(unique);
-  }, [tweets]);
+  }, [sources]);
 
   const handleReset = () => {
     setFilters(defaultFilters);
@@ -122,7 +122,7 @@ export function TweetFilters({ filters, setFilters }: TweetFiltersProps) {
                 className="grid grid-cols-2 gap-2"
               >
                 {[
-                  { value: "all", label: "All Tweets" },
+                  { value: "all", label: "All Sources" },
                   { value: "unorganized", label: "Unorganized" },
                   { value: "in-collection", label: "In Collection" },
                   { value: "favorites", label: "Favorites" },

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { Project } from "@/types/projects";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Check, Loader2, AlertTriangle, ListMusic } from "lucide-react";
@@ -20,7 +20,7 @@ import type {
 export interface PodcastStudioGenerationProps {
   project: Project;
   collectionId: string;
-  tweets: Tweet[];
+  sources: Source[];
   config: PodcastStudioConfig;
   title?: string;
   onComplete: (script: PodcastStudioResource) => void;
@@ -44,7 +44,7 @@ function subtextFor(phase: PodcastStudioPhase, hasError: boolean): string {
 export function PodcastStudioGeneration({
   project,
   collectionId,
-  tweets,
+  sources,
   config,
   title,
   onComplete,
@@ -55,7 +55,7 @@ export function PodcastStudioGeneration({
   const { progress, script, start, resume } = usePodcastStudioGeneration({
     projectId: project.publicId,
     collectionId,
-    tweetIds: tweets.map((t) => t.publicId),
+    sourceIds: sources.map((t) => t.publicId),
     config,
     title,
   });

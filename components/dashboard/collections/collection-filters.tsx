@@ -132,8 +132,8 @@ export function CollectionFilters({ filters, setFilters }: CollectionFiltersProp
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all" className="text-xs">All Sizes</SelectItem>
-                <SelectItem value="large" className="text-xs">Large (10+ tweets)</SelectItem>
-                <SelectItem value="small" className="text-xs">Small (&lt; 10 tweets)</SelectItem>
+                <SelectItem value="large" className="text-xs">Large (10+ sources)</SelectItem>
+                <SelectItem value="small" className="text-xs">Small (&lt; 10 sources)</SelectItem>
               </SelectContent>
             </Select>
           </div>

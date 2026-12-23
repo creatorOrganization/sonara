@@ -7,14 +7,14 @@ import { Card } from "@/components/ui/card";
 
 export interface DashboardHeroProps {
   userName?: string;
-  newTweetsCount?: number;
+  newSourcesCount?: number;
   inReviewCount?: number;
   onContinueProject?: () => void;
 }
 
 export function DashboardHero({
   userName = "Alex",
-  newTweetsCount = 42,
+  newSourcesCount = 42,
   inReviewCount = 2,
   onContinueProject,
 }: DashboardHeroProps) {
@@ -43,7 +43,7 @@ export function DashboardHero({
             Welcome back, {firstName}.
           </h1>
           <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
-            You&apos;ve collected <span className="text-foreground font-semibold">{newTweetsCount} new tweets</span> since yesterday. {inReviewCount} podcast {inReviewCount === 1 ? "episode" : "episodes"} are ready for review.
+            You&apos;ve collected <span className="text-foreground font-semibold">{newSourcesCount} new sources</span> since yesterday. {inReviewCount} podcast {inReviewCount === 1 ? "episode" : "episodes"} are ready for review.
           </p>
         </div>
 

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type {
   PodcastStudioBlock,
   PodcastStudioHost,
@@ -41,8 +41,8 @@ export interface TurnBlockProps {
   editable?: boolean;
   /** All hosts for speaker selection */
   hosts: PodcastStudioScript["hosts"];
-  /** The collection's tweets, used to resolve source references for display. */
-  sources?: Tweet[];
+  /** The collection's sources, used to resolve source references for display. */
+  sources?: Source[];
   /** Callbacks */
   onTextChange?: (text: string) => void;
   onSpeakerChange?: (speakerId: string) => void;

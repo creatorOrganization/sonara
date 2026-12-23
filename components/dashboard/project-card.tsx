@@ -30,37 +30,38 @@ export function ProjectCard({ project, onAction }: ProjectCardProps) {
       onClick={() => onAction?.(project)}
       className="group flex flex-col justify-between overflow-hidden border-border/40 bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-border/80 hover:shadow-md cursor-pointer select-none"
     >
-      <CardContent className="p-0 flex flex-col h-full justify-between gap-5">
-        
-        {/* Top Tag & Info */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <Badge className={badgeClasses}>
-              {project.tag}
-            </Badge>
+      <CardContent className="p-0 flex flex-col h-full gap-5">
+        <div className="flex flex-1 flex-col items-center justify-center">
+          {/* Top Tag & Info */}
+          <div className="w-full space-y-4">
+            <div className="flex items-center justify-between">
+              <Badge className={badgeClasses}>
+                {project.tag}
+              </Badge>
+            </div>
+
+            <div className="space-y-1">
+              <h4 className="font-semibold text-base text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+                {project.title}
+              </h4>
+              <p className="text-xs text-muted-foreground font-medium">
+                {project.sourcesCount} Sources &bull; {project.durationEst}
+              </p>
+            </div>
           </div>
 
-          <div className="space-y-1">
-            <h4 className="font-semibold text-base text-foreground line-clamp-1 group-hover:text-primary transition-colors">
-              {project.title}
-            </h4>
-            <p className="text-xs text-muted-foreground font-medium">
-              {project.tweetsCount} Tweets &bull; {project.durationEst}
-            </p>
+          {/* Progress block */}
+          <div className="w-full space-y-2 mt-4">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className="text-muted-foreground">{project.stageName}</span>
+              <span className="text-foreground">{project.progress}%</span>
+            </div>
+            <Progress
+              value={project.progress}
+              className="h-1 bg-secondary/50"
+              indicatorClassName={progressIndicatorClass}
+            />
           </div>
-        </div>
-
-        {/* Progress block */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold">
-            <span className="text-muted-foreground">{project.stageName}</span>
-            <span className="text-foreground">{project.progress}%</span>
-          </div>
-          <Progress
-            value={project.progress}
-            className="h-1 bg-secondary/50"
-            indicatorClassName={progressIndicatorClass}
-          />
         </div>
 
         {/* Footer */}

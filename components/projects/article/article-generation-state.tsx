@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { Project } from "@/types/projects";
 import type { Collection } from "@/types/collections";
-import type { Tweet } from "@/types/tweets";
+import type { Source } from "@/types/sources";
 import type { Article, ArticlePrimaryGoal, EditorialPlan, GenerationIntent } from "@/types/articles";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import { ArticleIdeation } from "./article-ideation";
 export interface ArticleGenerationStateProps {
   project: Project;
   collection?: Collection;
-  tweets: Tweet[];
+  sources: Source[];
   configValues: GenerationConfigValues;
   /** When resuming an interrupted flow, skip the planning AI call. */
   initial?: ArticleGenerationResume;
@@ -72,7 +72,7 @@ function stepsForPhase(phase: GenerationPhase): Step[] {
 export function ArticleGenerationState({
   project,
   collection,
-  tweets,
+  sources,
   configValues,
   initial,
   onComplete,
@@ -93,7 +93,7 @@ export function ArticleGenerationState({
   const { progress, plan, article, startPlanning, continueDraft, resume } = useArticleGeneration({
     projectId: project.publicId,
     collectionId: collection?.publicId ?? project.collectionId,
-    tweetIds: tweets.map((t) => t.publicId),
+    sourceIds: sources.map((t) => t.publicId),
     intent,
     initial,
   });
@@ -101,7 +101,7 @@ export function ArticleGenerationState({
   // Kick off planning on mount — UNLESS resuming an interrupted flow, in which
   // case the hook seeds itself (`initial.kind === "plan"` lands on ideation,
   // `"live"` re-attaches to the existing generation). `startPlanning`'s
-  // identity is NOT stable (it closes over `intent`/`tweetIds` recreated each
+  // identity is NOT stable (it closes over `intent`/`sourceIds` recreated each
   // render), so depend on nothing and call through a ref. One-shot via
   // `startedRef`, which the cleanup resets: under React 18 StrictMode the
   // dev-only mount → cleanup → remount sequence then starts a SECOND,

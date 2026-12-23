@@ -34,7 +34,7 @@ export interface NewsletterGenerationProgress {
 export interface UseNewsletterGenerationOptions {
   projectId: string;
   collectionId: string;
-  tweetIds: string[];
+  sourceIds: string[];
   config: NewsletterConfig;
   brief?: string;
 }
@@ -63,7 +63,7 @@ export interface UseNewsletterGenerationResult {
 export function useNewsletterGeneration({
   projectId,
   collectionId,
-  tweetIds,
+  sourceIds,
   config,
   brief,
 }: UseNewsletterGenerationOptions): UseNewsletterGenerationResult {
@@ -147,7 +147,7 @@ export function useNewsletterGeneration({
         projectId,
         collectionId,
         promptVersion: NEWSLETTER_PLAN_PROMPT_VERSION,
-        input: { newsletterConfig: config, tweetIds, brief },
+        input: { newsletterConfig: config, sourceIds, brief },
       });
       pendingRef.current = { id: planReq.generation.id, step: "planning" };
       const planGeneration = await pollGenerationUntilTerminal(
@@ -171,7 +171,7 @@ export function useNewsletterGeneration({
         projectId,
         collectionId,
         promptVersion: NEWSLETTER_GENERATION_PROMPT_VERSION,
-        input: { newsletterConfig: config, newsletterPlan: plan ?? undefined, tweetIds, brief },
+        input: { newsletterConfig: config, newsletterPlan: plan ?? undefined, sourceIds, brief },
       });
       pendingRef.current = { id: draftReq.generation.id, step: "generating", plan };
       await pollGenerationUntilTerminal(
@@ -202,7 +202,7 @@ export function useNewsletterGeneration({
       }
       setFailed(err instanceof Error ? err.message : "Newsletter generation failed.");
     }
-  }, [projectId, collectionId, tweetIds, config, brief, queryClient, setFailed, setTimedOut, fetchNewsletterWithRetry]);
+  }, [projectId, collectionId, sourceIds, config, brief, queryClient, setFailed, setTimedOut, fetchNewsletterWithRetry]);
 
   const resume = React.useCallback(async () => {
     const pending = pendingRef.current;
@@ -231,7 +231,7 @@ export function useNewsletterGeneration({
           projectId,
           collectionId,
           promptVersion: NEWSLETTER_GENERATION_PROMPT_VERSION,
-          input: { newsletterConfig: config, newsletterPlan: plan ?? undefined, tweetIds, brief },
+          input: { newsletterConfig: config, newsletterPlan: plan ?? undefined, sourceIds, brief },
         });
         pendingRef.current = { id: draftReq.generation.id, step: "generating", plan };
         await pollGenerationUntilTerminal(draftReq.generation.id, {
@@ -267,7 +267,7 @@ export function useNewsletterGeneration({
       }
       setFailed(err instanceof Error ? err.message : "Newsletter generation failed.");
     }
-  }, [projectId, collectionId, tweetIds, config, brief, queryClient, setFailed, setTimedOut, fetchNewsletterWithRetry]);
+  }, [projectId, collectionId, sourceIds, config, brief, queryClient, setFailed, setTimedOut, fetchNewsletterWithRetry]);
 
   const reset = React.useCallback(() => {
     abortRef.current?.abort();

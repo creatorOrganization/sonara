@@ -23,7 +23,7 @@ import {
 } from "@/hooks/use-collections";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
 import { mapApiCollectionToItem } from "@/lib/collection-mapper";
-import { mapApiTweetToItem } from "@/lib/tweet-mapper";
+import { mapApiSourceToItem } from "@/lib/source-mapper";
 import { mapApiProjectToItem } from "@/lib/project-mapper";
 import { getUniqueTags } from "@/lib/collection-detail-utils";
 import { ApiError } from "@/services/api-client";
@@ -57,10 +57,10 @@ export default function CollectionDetailPage() {
     [detail]
   );
 
-  const collectionTweets = useMemo(
+  const collectionSources = useMemo(
     () =>
-      (detail?.items ?? []).map((tweet) => {
-        const item = mapApiTweetToItem(tweet);
+      (detail?.items ?? []).map((source) => {
+        const item = mapApiSourceToItem(source);
         return collection ? { ...item, collectionId: id, collection: collection.name } : item;
       }),
     [detail, id, collection]
@@ -76,11 +76,11 @@ export default function CollectionDetailPage() {
   }, [collection?.name, id]);
 
   const uniqueTags = useMemo(
-    () => getUniqueTags(collectionTweets),
-    [collectionTweets]
+    () => getUniqueTags(collectionSources),
+    [collectionSources]
   );
 
-  // Tag filter is owned here so the sidebar's "Popular Tags" and the tweet list
+  // Tag filter is owned here so the sidebar's "Popular Tags" and the source list
   // stay in sync when a tag is clicked in either place.
   const [activeTags, setActiveTags] = useState<string[]>([]);
   const handleTagToggle = (tag: string) => {
@@ -153,7 +153,7 @@ export default function CollectionDetailPage() {
           <Skeleton className="h-32 rounded-lg" />
           <Skeleton className="h-32 rounded-lg" />
         </div>
-        {/* Tweet list skeleton */}
+        {/* Source list skeleton */}
         <div className="space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className={`h-10 rounded-lg ${i % 3 === 0 ? "w-full" : i % 3 === 1 ? "w-5/6" : "w-4/5"}`} />
@@ -227,7 +227,7 @@ export default function CollectionDetailPage() {
         <main className="flex-1 min-w-0 space-y-8">
           <CollectionHero
             collection={collection}
-            tweetCount={collectionTweets.length}
+            sourceCount={collectionSources.length}
             uniqueTagCount={uniqueTags.length}
           />
 
@@ -237,7 +237,7 @@ export default function CollectionDetailPage() {
           />
 
           <CollectionItems
-            tweets={collectionTweets}
+            sources={collectionSources}
             activeTags={activeTags}
             onTagToggle={handleTagToggle}
             onClearTags={clearTags}
@@ -247,7 +247,7 @@ export default function CollectionDetailPage() {
         {/* Sidebar — hidden below lg */}
         <div className="hidden lg:block w-64 xl:w-72 shrink-0">
           <CollectionSidebar
-            tweets={collectionTweets}
+            sources={collectionSources}
             collectionId={id}
             activeTags={activeTags}
             onTagClick={handleTagToggle}

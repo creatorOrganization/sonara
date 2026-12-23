@@ -7,13 +7,13 @@ import { CollectionMetadata } from "@/components/dashboard/collections/collectio
 
 interface CollectionHeroProps {
   collection: CollectionItem;
-  tweetCount: number;
+  sourceCount: number;
   uniqueTagCount: number;
 }
 
 export function CollectionHero({
   collection,
-  tweetCount,
+  sourceCount,
   uniqueTagCount,
 }: CollectionHeroProps) {
   const hasCover = !!collection.coverType;
@@ -57,7 +57,7 @@ export function CollectionHero({
         {/* Metadata chip row */}
         <div className="mt-4">
           <CollectionMetadata
-            tweetCount={tweetCount}
+            sourceCount={sourceCount}
             uniqueTagCount={uniqueTagCount}
             updatedAtTime={collection.updatedAtTime}
             createdAt={collection.createdAt}
